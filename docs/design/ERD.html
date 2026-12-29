@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ArenaX · ERD study atlas</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#182f45;background:#edf1f3;font:15px/1.5 "Segoe UI",Arial,sans-serif}
+header,nav,.tools,.row{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header{background:#102c40;color:white;padding:15px 3.5%;gap:22px}
+header b{font-size:24px;letter-spacing:-1px}header b i{color:#72e0c1;font-style:normal}header span{color:#c3d3dd;font-size:14px}
+a{color:#096b62;text-decoration:none}header a{color:#d9f5f1}header a:hover{text-decoration:underline}
+.push{margin-left:auto}button,select,summary{cursor:pointer;font:inherit;color:inherit}
+button,select{background:white;border:1px solid #cad5dc;border-radius:7px;padding:7px 12px;font-size:14px;font-weight:600;min-height:38px}
+button:hover,select:hover{border-color:#118579;background:#ecfaf7}button:focus-visible,a:focus-visible,select:focus-visible,summary:focus-visible{outline:3px solid #eb9d40;outline-offset:2px}
+main{max-width:1660px;margin:auto;padding:20px 3.5%}
+nav{gap:4px;border-bottom:1px solid #cdd8de;padding-bottom:12px}nav button{background:transparent;border:0;font-size:14px;padding:7px 11px}
+nav button[aria-pressed=true]{background:#126c63;color:white}
+h1{font-size:clamp(25px,2.3vw,34px);letter-spacing:-1px;margin:0;line-height:1.24}h2{font-size:21px;letter-spacing:-.4px;margin:0 0 8px}
+.intro{padding:16px 0 13px;justify-content:space-between}.intro p{margin:5px 0 0;color:#486174}
+article,details{border:1px solid #ccd7dd;background:white;border-radius:12px;overflow:hidden}
+.tools{padding:11px 16px;border-bottom:1px solid #dce4e8;gap:7px}.tools select{max-width:100%;color:#126c63}
+#zoom{width:50px;font-size:13px;text-align:center;font-variant-numeric:tabular-nums}
+#canvas{height:clamp(420px,58vh,840px);background-color:#fcfdfd;background-image:radial-gradient(#dce6e9 .9px,transparent .9px);background-size:20px 20px;overflow:hidden;touch-action:none;cursor:grab}
+#canvas:active{cursor:grabbing}#canvas svg{display:block;width:100%;height:100%;user-select:none}
+.entity{cursor:pointer}.entity:hover rect:first-child,.entity:focus rect:first-child{stroke-width:5}
+#note{margin:0;border-top:1px solid #dce4e8;background:#f6faf9;padding:12px 19px;color:#284a49}
+details{margin:14px 0;padding:14px 18px}summary{font-weight:650}
+#legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(255px,1fr));gap:16px;padding-top:18px}
+#legend div{display:flex;align-items:center;gap:10px}#legend svg{width:72px;height:44px;flex-shrink:0}
+footer{color:#516777;font-size:13px;padding:5px 0 14px}
+@media(max-width:850px){.tools select{width:100%}header span{display:none}.tools .push{margin-left:0}main{padding:12px}.tools{padding:9px}button{padding:7px 10px}#canvas{height:52vh}nav{flex-wrap:nowrap;overflow:auto}nav button{flex-shrink:0}}
+@page{size:A3 landscape;margin:10mm}
+@media print{body,main{background:white;padding:0}header,nav,.tools,details,footer,.intro select{display:none}article{border:none}#canvas{height:215mm;background:white}#note{font-size:14px}h1:after{content:" · ERD study reference"}}
+</style></head>
+<body><header><b>Arena<i>X</i></b><span>Database study atlas &nbsp; / &nbsp; ERD</span><a class="push" href="index.html">Study guide</a><a href="EERD.html">Open EERD ↗</a></header>
+<main>
+<nav aria-label="Modules" id="modules"></nav>
+<div class="row intro"><div><h1 id="heading"></h1><p id="description"></p></div><select aria-label="Inspect entity attributes" id="inspect"><option value="">Inspect entity attributes…</option></select></div>
+<article>
+<div class="tools"><select id="sheets" aria-label="Diagram"></select><button id="back" hidden>← Back to diagram</button>
+<button class="push" id="minus" aria-label="Zoom out">−</button><output id="zoom">100%</output><button id="plus" aria-label="Zoom in">+</button><button id="fit">Fit</button><button id="export">Save SVG</button><button id="print">Print / PDF</button></div>
+<div id="canvas" tabindex="0" aria-label="Diagram. Drag to pan, plus or minus to zoom, arrow keys to move, zero to fit."></div>
+<p id="note" aria-live="polite"></p></article>
+<details open><summary>Notation &amp; reading guide</summary><div id="legend"></div></details>
+<footer>AI-generated learning reference based on the ArenaX v2 proposal and workflows. CSC270 §8 requires student-authored submitted work. Select any entity to inspect its keys and attributes. Drag to pan, use + / − to zoom and 0 to fit.</footer>
+</main><script>
+
+const modules = [
+  ["System overview","Follow an entry from the player or team to an event, then through its stages and games."],
+  ["Users & authorization","Accounts can carry several permissions. A profile stores facts about a person in a particular role."],
+  ["Teams & players","Membership changes over time. A frozen entry must retain the players who actually qualified."],
+  ["Tournament & registration","An application captures the offered fee. Only confirmation consumes a place in the event."],
+  ["Matches & competition","A match belongs to one stage. Its games depend on it for identity, while results retain revision history."],
+  ["Disputes & verification","A challenge concerns a particular result revision. Trace who filed it, who reviewed it and what changed."],
+  ["Finance & payouts","Follow receipts, refunds and prizes separately. Each award belongs to a placement in one event."]
+];
+const entities = {
+  User:["user_id","email,display_name,status,created_at,password_hash","A login survives changes of role. Email is unique after case normalization."],
+  Role:["role_id","role_name","A permission bundle can be shared by many accounts."],
+  Player:["player_id","gamer_tag,birth_date,~age,+languages","A player inherits the account identity. Age is computed on the relevant eligibility date. Languages are optional for team communication."],
+  Organiser:["user_id","organization_name","The account responsible for its own events and fee confirmations."],
+  Referee:["user_id","certification","An official can have many assignments, subject to conflict checks."],
+  Ban:["ban_id","starts_at,ends_at,reason","A dated restriction can expire without removing history."],
+  AuditEvent:["event_id","action,entity_type,entity_id,occurred_at,correlation_id","A record of a sensitive action by an account. Exclude passwords and evidence content."],
+  Team:["team_id","name,status,created_at","A team retains its identity through changes of captain and roster."],
+  Invitation:["invitation_id","sent_at,status,responded_at","A pending invitation grants no playing rights."],
+  RosterMembership:["membership_id","role,joined_at,left_at","One accepted spell on one team. A later rejoin creates a fresh spell. An active team needs exactly one captain.","assoc"],
+  Competitor:["competitor_id","entry_kind","A shared identity for one player or one team. Participation in the category is optional for both source sets."],
+  GameTitle:["title_id","name,publisher","A title may be listed before its first event."],
+  Venue:["venue_id","name,city,capacity","One physical site can host several LAN events."],
+  Tournament:["tournament_id","name,format,entry_type,capacity,roster_size,entry_fee,deadline,start_at,status,~confirmed_count","Exactly one organiser, title and modality. Capacity counts confirmed entries."],
+  OnlineTournament:["tournament_id","platform","Inherits event details and requires a platform."],
+  LANTournament:["tournament_id","ticket_capacity","Inherits event details and uses a physical venue."],
+  Registration:["registration_id","fee_snapshot,status,registered_at,confirmed_at","One application per competitor and tournament. The snapshot preserves the quoted fee.","assoc"],
+  Stage:["stage_id","name,stage_order,format","An ordered competition phase inside one event."],
+  Match:["match_id","round_no,scheduled_at,best_of,status","A scheduled contest belongs to a stage even before both participants are known."],
+  Game:["game_no","status","A game number is local to its match. Its full key is (match_id, game_no). Versioned scores belong to result history.","weak"],
+  MatchResult:["result_id","revision_no,reason,submitted_at,verified_at,~dispute_deadline","One immutable submission per revision. The verified revision opens a 30-minute filing window."],
+  Dispute:["dispute_id","reason,status,created_at","An affected captain or solo player can challenge a verified revision before its deadline."],
+  Decision:["decision_id","outcome,notes,decided_at","An independent review records uphold, correct or replay. Preserve previous versions."],
+  SyncRequest:["correlation_id","operation,status,created_at","A retryable evidence request has one stable ID. Zarak owns the private MongoDB evidence service."],
+  Payment:["payment_id","amount,method,reference,recorded_at","A paid confirmation records one successful receipt. A free entry has none."],
+  Refund:["refund_id","amount,reason,reference,recorded_at","Several partial refunds may reference one receipt. Their total cannot exceed that receipt."],
+  PrizeAllocation:["placement","amount","A configured award for a place within an event. Full key (tournament_id, placement).","weak"],
+  Payout:["payout_id","amount,reference,status,recorded_at","At most one payout record per allocation. Check official placement and unresolved disputes before recording."],
+  Sponsor:["sponsor_id","name","Optional organization with access limited to its own agreements."],
+  Sponsorship:["sponsorship_id","amount,agreed_at,status","An optional agreement supports a specific entry in a specific event.","assoc"],
+  Ticket:["ticket_id","price,status,reference","Optional admission to a LAN event. Capacity is independent of competitor slots."]
+};
+const sheets = [];
+function sheet(m,title,rows,links,caption,extra={}) {
+  sheets.push({m,title,rows,links,caption,...extra});
+}
+const one="1,1", many="0,N", opt="0,1", two="0,2";
+sheet(0,"Competition lifecycle",[
+ ["Player","Competitor","Registration"],
+ ["RosterMembership","Team","Tournament"],
+ ["Game","Match","Stage"]
+],[
+ [0,"Maps to",1,opt,opt],[1,"Applies via",2,many,one],[0,"Holds",3,many,one],
+ [3,"Belongs to",4,one,many],[1,"Maps to",4,opt,opt],[2,"Enters",5,one,many],
+ [5,"Contains",8,many,one],[8,"Schedules",7,many,one],[7,"Identifies",6,many,one,"","weak"]
+],"Read each (min,max) at the entity beside it. A competitor represents exactly one source, Player XOR Team. Select a rectangle to inspect its attributes.");
+sheet(0,"From application to settlement",[
+ ["Payment","Registration","Tournament"],
+ ["Refund","Payout","PrizeAllocation"],
+ ["Dispute","MatchResult","Match"]
+],[
+ [0,"Pays for",1,one,opt],[1,"Enters",2,one,many],[0,"Has refund",3,many,one],
+ [1,"Receives",4,opt,one],[2,"Defines",5,many,one,"","weak"],[5,"Funds",4,opt,one],
+ [6,"Challenges",7,one,many],[7,"Revises",8,one,many]
+],"A challenged result holds advancement. Payment history survives withdrawal. A prize requires an official placement.");
+sheet(1,"Identity and access",[
+ ["Role","User","AuditEvent"],[null,"Player","Ban"]
+],[[0,"Granted to",1,many,many,"granted_at"],[1,"Performs",2,many,one],[1,"Has profile",4,opt,one],[4,"Receives",5,many,one]],
+"Roles carry permissions. A ban applies to one player for a time interval. A user may perform many audited actions.");
+sheet(1,"Profile ownership",[
+ ["Player","User","Organiser"],["Ban","Referee","Tournament"]
+],[[1,"Plays as",0,opt,one],[1,"Organises as",2,opt,one],[1,"Officiates as",4,opt,one],[0,"Receives",3,many,one],[2,"Owns",5,many,one]],
+"An account can hold more than one profile. The EER diagram makes the overlap explicit.");
+sheet(2,"Roster history",[
+ ["Player","RosterMembership","Team"],["Ban","Invitation","User"]
+],[[0,"Holds",1,many,one],[1,"Belongs to",2,one,many],[0,"Receives",3,many,one],[5,"Creates",2,many,one],[4,"Sent by",5,one,many]],
+"Membership resolves the player–team M:N relationship. Role and dates belong to each membership period. A team can be empty while being set up.");
+sheet(2,"Invitations and confirmed lineups",[
+ ["Team","Invitation","Player"],["Competitor","Registration","Player"]
+],[[0,"Issues",1,many,one],[1,"Invites",2,one,many],[0,"Maps to",3,opt,opt],[3,"Applies via",4,many,one],[4,"Snapshots",5,many,many,"frozen_at"]],
+"Player is repeated for clarity. A pending application has no snapshot. A confirmed one needs exactly the eligible roster size and a player can appear only once per event.");
+sheet(3,"Event setup",[
+ ["Organiser","Tournament","GameTitle"],[null,"LANTournament","Venue"]
+],[[0,"Owns",1,many,one],[1,"Uses title",2,one,many],[1,"Held on LAN",4,opt,one],[4,"Hosted at",5,one,many]],
+"Every tournament is either online or LAN. Use the enhanced view for total, disjoint specialization.");
+sheet(3,"Application and eligibility",[
+ ["Player","Competitor","Team"],["Player","Registration","Tournament"],["Ban","Payment","OnlineTournament"]
+],[[0,"Maps to",1,opt,opt],[2,"Maps to",1,opt,opt],[1,"Applies via",4,many,one],[4,"Enters",5,one,many],[3,"Appears in",4,many,many,"frozen_at"],[3,"Receives",6,many,one],[4,"Has receipt",7,opt,one],[5,"Held online",8,opt,one]],
+"A single entry joins one competitor to one tournament. Reject mismatched entry type, expired applications, bans and duplicate players. Recheck capacity under lock.");
+sheet(4,"Competition structure",[
+ ["Tournament","Stage","Match"],["Registration","MatchResult","Game"]
+],[[0,"Contains",1,many,one],[1,"Schedules",2,many,one],[0,"Accepts",3,many,one],[2,"Identifies",5,many,one,"","weak"],[3,"Wins",4,many,one],[4,"Scores",5,many,many,"score_a · score_b"]],
+"Game is weak. A score pair belongs to one game and one result revision of the same match. A forfeit requires a reason and may have no game scores.");
+sheet(4,"Slots, officials and progression",[
+ ["Registration","Match","Referee"],[null,"Match",null]
+],[[0,"Contests",1,many,two,"slot_no · check_in"],[1,"Assigned to",2,many,many,"assigned_at"],[1,"Feeds",4,opt,two,"target_slot","recursive"]],
+"The two Match boxes are roles of one entity. Each source feeds at most one later match. A target has at most two sources. Enforce distinct slots and an acyclic bracket.");
+sheet(4,"Incident report",[],[],
+"One report identifies the reporting referee, the match and the affected player together. Validate the assignment and the confirmed lineup. Repeated incidents need distinct incident numbers.",{special:"ternary"});
+sheet(5,"Result revisions",[
+ ["Registration","MatchResult","Match"],["User","Dispute","Referee"]
+],[[0,"Wins",1,many,one],[1,"Revises",2,one,many],[1,"Challenged by",4,many,one],[3,"Files",4,many,one],[4,"Assigned to",5,opt,many],[2,"Staffed by",5,many,many,"assigned_at"]],
+"Each dispute points to the exact submitted revision. The review assignment may be empty before triage. Exclude involved players and the original official from review.");
+sheet(5,"Review and decision",[
+ ["Match","MatchResult","Referee"],["SyncRequest","Dispute","Decision"]
+],[[0,"Adopts final",1,opt,opt],[1,"Verified by",2,opt,many,"verified_at"],[1,"Challenged by",4,many,one],[3,"Evidence for",4,one,many],[4,"Closed by",5,opt,one],[2,"Decides",5,many,one]],
+"Only a revision of that match can become final. A correction or replay needs fresh verification. An uphold retains the original deadline. Evidence sync may require retries.");
+sheet(5,"Submission and responsibility",[
+ ["Match","MatchResult","Referee"],["Stage","Registration","Dispute"]
+],[[0,"Has revision",1,many,one],[1,"Submitted by",2,one,many,"submitted_at"],[0,"Part of",3,one,many],[1,"Names winner",4,one,many],[5,"Reviewed by",2,opt,many]],
+"A submitted result names a participating registration. The official must be assigned to this match and independent of its competitors.");
+sheet(6,"Receipts and prize eligibility",[
+ ["Payment","Registration","Tournament"],["Refund","Payout","PrizeAllocation"]
+],[[0,"Pays for",1,one,opt],[1,"Enters",2,one,many],[0,"Has refund",3,many,one],[1,"Receives",4,opt,one],[2,"Defines",5,many,one,"","weak"],[5,"Funds",4,opt,one]],
+"One prize per recipient per event is assumed. A payout must match both the official placement and the configured amount. Keep gross receipts, refunds and payouts distinct.");
+sheet(6,"Sponsorship and LAN tickets",[
+ ["Sponsor","Sponsorship","Registration"],["User","Ticket","LANTournament"]
+],[[0,"Signs",1,many,one],[1,"Backs",2,one,many],[3,"Represents",0,many,many],[3,"Buys",4,many,one],[4,"Admits to",5,one,many]],
+"Extension scope. An organization can authorize multiple users. Confirm ticket availability independently of competition slots.");
+
+const enhancements=[
+ [0,"Inheritance and entry identity","overview","Read down for specialization and up for generalization. Shared attributes move to the parent. Player and Team contribute different identities to the competitor category."],
+ [1,"Overlapping user profiles","overlap","A single line allows an account with no specialist profile. The o circle allows several profiles at once. Each subtype inherits user_id, email and account status."],
+ [2,"Competitor as a union category","union","Only some players and teams register to compete. One Competitor comes from exactly one source. Unique source references plus an exclusive-or rule prevent ambiguous identities."],
+ [3,"Disjoint event types","disjoint","The double line requires every event to choose a subtype. The d circle excludes dual membership. Both inherit tournament_id, dates, capacity and fee."],
+ [4,"Match and game composition","composition","The filled diamond marks the whole. A game cannot exist outside its owning match. In Chen notation the same dependency uses a weak entity and an identifying relationship."],
+ [5,"Verification and review","review","A reviewer is a Referee and inherits the corresponding user identity. A separate assignment to a dispute permits independent review."],
+ [6,"Sponsoring an entry","aggregate","The dashed boundary treats one competitor entering one tournament as a unit. Sponsorship targets that registration, so the same team can have different backing at different events."]
+];
+for (const [m,title,special,caption] of enhancements) sheets.push({m,title,special,caption,enhanced:true});
+
+function draw(s) {
+ const width=1350, height=s.rows?.length ? s.rows.length*268+16 : 660;
+ const ink="#172f47", edge="#4c6275", teal="#006f65", purple="#6945a4", gold="#994b13";
+ let lines="", shapes="";
+ function line(x,y,u,v,double=false,color=edge){
+  const d=double?3:0;
+  for(const offset of double?[-d,d]:[0]){
+   const len=Math.hypot(u-x,v-y)||1, dx=offset*(y-v)/len, dy=offset*(u-x)/len;
+   lines+='<path d="M'+(x+dx)+' '+(y+dy)+'L'+(u+dx)+' '+(v+dy)+'" stroke="'+color+'" stroke-width="2.4" fill="none"/>';
+  }
+ }
+ function label(x,y,t,size=20,color=ink,weight=600,style=""){
+  return '<text x="'+x+'" y="'+(y+size*.34)+'" text-anchor="middle" font-family="Segoe UI,Arial,sans-serif" font-size="'+size+'" font-weight="'+weight+'" fill="'+color+'" '+style+'>'+t.replaceAll("&","&amp;")+'</text>';
+ }
+ function box(x,y,w,h,fill,stroke,extra=""){
+  return '<rect x="'+(x-w/2)+'" y="'+(y-h/2)+'" width="'+w+'" height="'+h+'" fill="'+fill+'" stroke="'+stroke+'" stroke-width="2.7" '+extra+'/>';
+ }
+ function oval(x,y,t,type="",r=104){
+  let out='<ellipse cx="'+x+'" cy="'+y+'" rx="'+r+'" ry="28" fill="white" stroke="'+edge+'" stroke-width="2" '+(type==="~"?'stroke-dasharray="7 5"':'')+'/>';
+  if(type==="+") out+='<ellipse cx="'+x+'" cy="'+y+'" rx="'+(r-6)+'" ry="23" fill="none" stroke="'+edge+'" stroke-width="1.7"/>';
+  out+=label(x,y,t,18,ink,500,type==="key"?'text-decoration="underline"':'');
+  if(type==="partial") out+='<path d="M'+(x-t.length*4.6)+' '+(y+11)+'h'+t.length*9.2+'" stroke="'+ink+'" stroke-width="1.7" stroke-dasharray="5 3"/>';
+  shapes+=out;
+ }
+ function node(x,y,name,keySide=0){
+  const [key,,,kind]=entities[name], weak=kind==="weak", assoc=kind==="assoc";
+  const color=weak?gold:assoc?purple:teal;
+  shapes+='<g class="entity" data-id="'+name+'" role="button" tabindex="0" aria-label="Inspect '+name+'">'+box(x,y,232,70,weak?"#fff1df":assoc?"#f1ebff":"#dcf5ee",color);
+  if(weak) shapes+=box(x,y,220,58,"none",color);
+  if(assoc) shapes+='<path d="M'+(x-110)+' '+y+'l110 -30 110 30 -110 30z" fill="none" stroke="'+color+'" stroke-opacity=".42" stroke-width="1.8"/>';
+  const nice=name.replace(/([a-z])([A-Z])/g,"$1 $2").replace("LANTournament","LAN Tournament");
+  shapes+=label(x,y,nice,nice.length>15?20:23,color,700,'paint-order="stroke" stroke="'+(assoc?'#f1ebff':'none')+'" stroke-width="5"')+'</g>';
+  if(keySide){line(x,y,x,y+keySide*78);oval(x,y+keySide*78,key,weak?"partial":"key");}
+ }
+ function diamond(x,y,title,weak=false){
+  function poly(a,b){return '<path d="M'+(x-a)+' '+y+'l'+a+' -'+b+' '+a+' '+b+' -'+a+' '+b+'z" fill="#fff6e8" stroke="'+gold+'" stroke-width="2.5"/>';}
+  shapes+=poly(102,48)+(weak?poly(92,41):"")+label(x,y,title,title.length>11?16:18,gold,700);
+ }
+ function tag(x,y,t){shapes+=label(x,y,"("+t+")",18,edge,700,'paint-order="stroke" stroke="#fcfdfd" stroke-width="6"');}
+ function relation(a,b,title,left,right,attribute,kind){
+  const [x,y]=a,[u,v]=b,m=(x+u)/2,n=(y+v)/2,dx=Math.sign(u-x),dy=Math.sign(v-y);
+  line(x,y,m,n,left.startsWith("1"));line(u,v,m,n,right.startsWith("1"));
+  diamond(m,n,title,kind==="weak");
+  tag(x+dx*143-(dy?42:0),y+dy*61-(dx?44:0),left);
+  tag(u-dx*143-(dy?42:0),v-dy*61-(dx?44:0),right);
+  if(attribute){
+   const attrs=attribute.split(" · ");
+   attrs.forEach((t,i)=>{
+    const px=dx?m+(i-(attrs.length-1)/2)*176:m+220,py=dx?n+92:n+45;
+    line(m,n,px,py);oval(px,py,t,"",attrs.length>1?83:102);
+   });
+  }
+  if(kind==="recursive"){
+   shapes+=label(m+166,y-87,"source",18,teal)+label(m+166,v+87,"target",18,teal);
+  }
+ }
+ function general(x,y,parent,children,kind,spacing=370){
+  node(x,y,parent);
+  const cy=y+110;
+  line(x,y,x,cy,kind==="d");
+  shapes+='<circle cx="'+x+'" cy="'+cy+'" r="27" stroke="'+purple+'" stroke-width="2.8" fill="#f1ebff"/>'+label(x,cy,kind,26,purple);
+  children.forEach((name,i)=>{
+   const px=x+(i-(children.length-1)/2)*spacing, py=y+241;
+   line(x,cy,px,py);
+   node(px,py,name);
+  });
+ }
+ function category(y,childY){
+  line(305,y,675,y+88);line(1045,y,675,y+88);line(675,y+88,675,childY,true);
+  shapes+='<circle cx="675" cy="'+(y+88)+'" r="29" stroke="'+purple+'" stroke-width="3" fill="#f1ebff"/>'+label(675,y+88,"∪",29,purple);
+  node(675,childY,"Competitor");
+  shapes+=label(878,y+143,"exactly one source",19,purple);
+ }
+ if(s.rows?.length){
+  const pos=i=>[195+i%3*480,142+Math.floor(i/3)*268];
+  s.links.forEach(([a,t,b,l,r,attr,k])=>relation(pos(a),pos(b),t,l,r,attr,k));
+  s.rows.flat().forEach((name,i)=>{if(name) node(...pos(i),name,i<3?-1:i>=s.rows.length*3-3?1:0);});
+ } else if(s.special==="overview"){
+  general(370,75,"User",["Player","Referee","Organiser"],"o",245);
+  general(1020,75,"Tournament",["OnlineTournament","LANTournament"],"d",290);
+  shapes+=label(522,183,"partial overlap",19,purple)+label(1163,183,"total disjoint",19,purple);
+  node(125,480,"Team");
+  line(125,316,365,480);line(125,480,365,480);line(365,480,602,480,true);
+  shapes+='<circle cx="365" cy="480" r="28" stroke="'+purple+'" stroke-width="3" fill="#f1ebff"/>'+label(365,480,"∪",29,purple);
+  node(602,480,"Competitor",1);
+  node(1082,480,"Registration",1);relation([602,480],[1082,480],"Applies via",many,one);
+ } else if(s.special==="overlap"||s.special==="disjoint"){
+  const account=s.special==="overlap";
+  const children=account?["Player","Organiser","Referee"]:["OnlineTournament","LANTournament"];
+  general(675,175,account?"User":"Tournament",children,account?"o":"d",420);
+  const fields=account?["user_id","email","status"]:["tournament_id","capacity","entry_fee"];
+  fields.forEach((f,i)=>{let x=675+270*(i-1);line(675,175,x,60);oval(x,60,f,i===0?"key":"");});
+  shapes+=label(865,285,account?"partial · overlapping":"total · disjoint",21,purple);
+  children.forEach((name,i)=>{const x=675+(i-(children.length-1)/2)*420;line(x,416,x,544);oval(x,544,entities[name][1].split(",")[0],"",125);});
+ } else if(s.special==="union"){
+  node(305,150,"Player",-1);node(1045,150,"Team",-1);category(150,370);
+  node(675,598,"Registration");relation([675,370],[675,598],"Applies via",many,one);
+ } else if(s.special==="composition"){
+  node(300,157,"Match",-1);node(1050,157,"Game",-1);
+  line(300,157,1050,157);
+  shapes+='<path d="M416 157l30 -16 30 16 -30 16z" fill="'+teal+'"/>'+label(675,130,"owns",23,teal)+label(503,134,"1",20)+label(893,134,"0..*",20);
+  shapes+=label(675,313,"Equivalent Chen representation",22,edge);
+  node(415,460,"Match",1);node(935,460,"Game",1);relation([415,460],[935,460],"Identifies",many,one,"","weak");
+ } else if(s.special==="aggregate"){
+  lines+=box(675,165,1234,300,"#f5f1ff",purple,'stroke-dasharray="9 6"');
+  node(355,120,"Competitor");node(995,120,"Tournament");relation([355,120],[995,120],"Enters",many,many,"");
+  line(675,120,480,232);oval(480,232,"registration_id","key");line(675,120,870,232);oval(870,232,"fee_snapshot");
+  shapes+=label(210,265,"Registration",21,purple);
+  line(675,315,675,435);line(675,435,675,559);diamond(675,435,"Sponsors");
+  tag(632,350,many);tag(632,496,many);node(675,559,"Sponsor");
+  line(675,435,945,435);oval(945,435,"amount");
+ } else if(s.special==="review"){
+  general(675,80,"User",["Player","Organiser","Referee"],"o",480);
+  node(1155,555,"Dispute");node(675,555,"Decision");
+  relation([1155,321],[1155,555],"Reviews",many,opt);
+  relation([675,555],[1155,555],"Closes",one,opt);
+ } else if(s.special==="ternary"){
+  node(180,307,"Referee",-1);node(1170,307,"Player",-1);node(675,527,"Match",1);
+  line(180,307,675,307);line(1170,307,675,307);line(675,527,675,307);
+  diamond(675,307,"Reports");tag(365,286,many);tag(985,286,many);tag(625,443,many);
+  ["incident_no","type","recorded_at","notes"].forEach((t,i)=>{
+   const x=315+i*240;line(675,307,x,82);oval(x,82,t,i===0?"key":"");
+  });
+ } else if(s.special==="attribute"){
+  const name=s.entity,[key,fields,,kind]=entities[name];
+  const attrs=[key,...fields.split(",")];node(675,320,name);
+  attrs.forEach((attr,i)=>{
+   const a=2*Math.PI*i/attrs.length-Math.PI/2;
+   const x=675+515*Math.cos(a),y=320+248*Math.sin(a);
+   line(675,320,x,y);oval(x,y,attr.replace(/^[~+]/,""),i?attr[0]:kind==="weak"?"partial":"key",119);
+  });
+  if(name==="User"){
+   const a=2*Math.PI*2/attrs.length-Math.PI/2, x=675+515*Math.cos(a),y=320+248*Math.sin(a);
+   for(const [tx,ty,t] of [[1195,545,"given_name"],[1195,630,"family_name"]]){line(x,y,tx,ty);oval(tx,ty,t);}
+  }
+ }
+ return {width,height,body:lines+shapes};
+}
+
+const enhanced=false;
+const el=id=>document.getElementById(id);
+const canvas=el("canvas"), picker=el("sheets"), inspect=el("inspect");
+let active, diagram, current, scale=1, centerX, centerY, dragged=false;
+const symbols=[
+ ["Strong entity",'<rect x="7" y="8" width="66" height="32" fill="#dcf5ee"/>'],
+ ["Weak entity · owner supplies part of its key",'<rect x="7" y="6" width="66" height="36"/><rect x="12" y="11" width="56" height="26"/>'],
+ ["Associative entity · relationship with its own facts",'<rect x="5" y="5" width="70" height="38" fill="#f1ebff"/><path d="M5 24L40 5 75 24 40 43Z"/>'],
+ ["Relationship · a verb between participants",'<path d="M4 24L40 4 76 24 40 44Z" fill="#fff6e8"/>'],
+ ["Identifying relationship",'<path d="M4 24L40 4 76 24 40 44Z M14 24L40 10 66 24 40 38Z"/>'],
+ ["Simple attribute · also attaches to a relationship",'<ellipse cx="40" cy="24" rx="36" ry="19"/>'],
+ ["Underlined key · dashed underline for partial key",'<text x="10" y="26" fill="#17354c" stroke="none">ID　 No.</text><path d="M9 30H29 M47 30h25" stroke-dasharray="22 1"/><path d="M46 30h28" stroke="white" stroke-dasharray="3 4"/>'],
+ ["Composite attribute · components branch from it",'<ellipse cx="40" cy="10" rx="20" ry="8"/><path d="M30 17L17 31M50 17L63 31"/><ellipse cx="17" cy="38" rx="15" ry="7"/><ellipse cx="63" cy="38" rx="15" ry="7"/>'],
+ ["Multivalued attribute",'<ellipse cx="40" cy="24" rx="36" ry="19"/><ellipse cx="40" cy="24" rx="31" ry="14"/>'],
+ ["Derived attribute · calculated on demand",'<ellipse cx="40" cy="24" rx="36" ry="19" stroke-dasharray="6 4"/>'],
+ ["Single line · partial (0). Double · total (1).",'<path d="M3 14H77 M3 31H77 M3 37H77"/>'],
+ ["Read each end locally. Maxima give 1:1, 1:N or M:N. N means many.",'<text x="16" y="30" fill="#17354c" stroke="none">(0,N)</text>'],
+ ["Recursive · same entity in two roles. Ternary · one fact with three participants.",'<path d="M10 24H70M40 24V47"/><path d="M15 24L40 9 65 24 40 39Z" fill="white"/>'],
+ ["Subtype · d disjoint, o overlapping. Parent line is double for total, single for partial.",'<circle cx="21" cy="24" r="16"/><circle cx="59" cy="24" r="16"/><text x="15" y="30" fill="#17354c" stroke="none">d</text><text x="54" y="30" fill="#17354c" stroke="none">o</text>'],
+ ["Union category · a member comes from a source set",'<circle cx="40" cy="24" r="19"/><text x="32" y="30" stroke="none" fill="#17354c">∪</text>'],
+ ["Aggregation · the enclosed association participates as a unit",'<rect x="4" y="6" width="72" height="36" stroke-dasharray="5 4"/><path d="M11 24H69"/>'],
+ ["Composition · filled diamond at the whole (UML extension)",'<path d="M4 24H76"/><path d="M8 24L26 12 44 24 26 36Z" fill="#126c63"/>']
+];
+el("legend").innerHTML=symbols.map(([t,g])=>'<div><svg viewBox="0 0 80 48" fill="none" stroke="#315065" stroke-width="2" font-size="18" aria-hidden="true">'+g+'</svg>'+t+'</div>').join("");
+function update(){
+ const w=diagram.width/scale,h=diagram.height/scale;
+ canvas.firstElementChild.setAttribute("viewBox",[centerX-w/2,centerY-h/2,w,h].join(" "));
+ el("zoom").textContent=Math.round(100*scale)+"%";
+}
+function fit(){scale=1;centerX=diagram.width/2;centerY=diagram.height/2;update();}
+function zoom(factor){scale=Math.min(6,Math.max(.5,scale*factor));update();}
+function display(s){
+ current=s;
+ diagram=draw(s);
+ canvas.innerHTML='<svg xmlns="http://www.w3.org/2000/svg" role="group" aria-label="'+s.title+'">'+diagram.body+'</svg>';
+ el("note").textContent=s.caption;
+ el("back").hidden=!s.entity;
+ inspect.value=s.entity||"";
+ el("heading").textContent=s.entity?s.title:modules[s.m][0];
+ el("description").textContent=s.entity?"Attribute detail · "+modules[s.m][0]:modules[s.m][1];
+ fit();
+}
+function openModule(i){
+ const list=sheets.filter(s=>s.m===i && (enhanced||!s.enhanced)).sort((a,b)=>Number(!!b.enhanced)-Number(!!a.enhanced));
+ picker.replaceChildren(...list.map(s=>new Option(s.title,String(sheets.indexOf(s)))));
+ Array.from(el("modules").children).forEach((b,j)=>b.setAttribute("aria-pressed",j===i));
+ active=list[0];display(active);
+}
+function inspectEntity(name){
+ if(!name){display(active);return;}
+ display({m:active.m,title:name+" attributes",entity:name,special:"attribute",caption:entities[name][2]});
+}
+modules.forEach(([name],i)=>{
+ const b=document.createElement("button");b.textContent=name;b.onclick=()=>openModule(i);el("modules").append(b);
+});
+Object.keys(entities).sort().forEach(name=>inspect.add(new Option(name,name)));
+inspect.onchange=()=>inspectEntity(inspect.value);
+picker.onchange=()=>{active=sheets[Number(picker.value)];display(active);};
+el("back").onclick=()=>display(active);
+el("fit").onclick=fit;
+el("minus").onclick=()=>zoom(.8);
+el("plus").onclick=()=>zoom(1.25);
+el("print").onclick=()=>window.print();
+let beforePrint;
+window.onbeforeprint=()=>{beforePrint=[centerX,centerY,scale];fit();};
+window.onafterprint=()=>{if(beforePrint){[centerX,centerY,scale]=beforePrint;update();}};
+el("export").onclick=()=>{
+ const svg=canvas.firstElementChild.cloneNode(true);
+ svg.setAttribute("viewBox","0 0 "+diagram.width+" "+diagram.height);
+ svg.setAttribute("width",diagram.width);svg.setAttribute("height",diagram.height);
+ const link=document.createElement("a");
+ link.href=URL.createObjectURL(new Blob([new XMLSerializer().serializeToString(svg)],{type:"image/svg+xml"}));
+ link.download="ArenaX-"+current.title.replaceAll(" ","-")+".svg";
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),2000);
+};
+let drag;
+canvas.onpointerdown=e=>{
+ if(e.button!==0)return;
+ dragged=false;drag={x:e.clientX,y:e.clientY,cx:centerX,cy:centerY,entity:e.target.closest(".entity")?.dataset.id};
+ canvas.setPointerCapture(e.pointerId);
+};
+canvas.onpointermove=e=>{
+ if(!drag)return;
+ const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(!dragged && Math.hypot(dx,dy)<5)return;
+ dragged=true;
+ const units=Math.max(diagram.width/canvas.clientWidth,diagram.height/canvas.clientHeight)/scale;
+ centerX=drag.cx-dx*units;centerY=drag.cy-dy*units;update();
+};
+canvas.onpointerup=()=>{const id=drag?.entity;drag=null;if(id && !dragged)inspectEntity(id);};
+canvas.onpointercancel=()=>{drag=null;};
+canvas.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.12:1/1.12);};
+canvas.onkeydown=e=>{
+ const key=e.key;
+ if(["Enter"," "].includes(key)&&e.target.closest(".entity"))inspectEntity(e.target.closest(".entity").dataset.id);
+ else if(key==="+"||key==="=")zoom(1.25);
+ else if(key==="-")zoom(.8);
+ else if(key==="0")fit();
+ else if(key.startsWith("Arrow")){
+  centerX+=(Number(key==="ArrowRight")-Number(key==="ArrowLeft"))*70/scale;
+  centerY+=(Number(key==="ArrowDown")-Number(key==="ArrowUp"))*70/scale;update();
+ }else return;
+ e.preventDefault();
+};
+openModule(0);
+</script></body></html>
