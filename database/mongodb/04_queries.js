@@ -16,4 +16,9 @@ const queries={
  Q59:()=>games.aggregate([{$match:{title:"Tekken 8"}},{$unwind:"$players"},{$group:{_id:{player:"$players.player_id",character:"$players.character"},rounds:{$sum:"$players.rounds_won"}}}]),
  Q60:()=>db.dispute_evidence.aggregate([{$group:{_id:{dispute:"$dispute_id",kind:"$evidence_type"},files:{$sum:1}}}])
 };
-for(const [name,run] of Object.entries(queries)){print(name);printjson(run().toArray());}
+for (const [query,run] of Object.entries(queries)) {
+ const start = process.hrtime.bigint();
+ const rows = run().toArray();
+ const elapsedMs = Number(process.hrtime.bigint() - start) / 1e6;
+ print(EJSON.stringify({query,parameters:p,elapsedMs,count:rows.length,rows}));
+}
