@@ -10,12 +10,12 @@ Source of assessment is DB_Semester_Project_Description.pdf, pages 1–9. Status
 | §4.2 weak, recursive, attribute types, specialization, inheritance, category, aggregation | EERD overview, extension and mapping generated. Offline controls executed successfully | Include legible module sheets |
 | §4.3 typed attributes, ≥3 meaningful superkeys where possible, candidate, chosen, alternate, FK | Generated relational_schema.md and dictionary | Confirm final FDs after artifact capture |
 | §4.4 two real screens, data items, FDs, closures, steps, BCNF, losslessness, preservation | Pending manual evidence. Worked design projections in normalization | Obtain both originals and revise both analyses |
-| §4.5 constraints, 15 master and 50 main transactional | Translated seed executed successfully. entity_catalog classifies. Only roles (5 fixed) and access bridges exempt. See 06_counts | Run Oracle, verify counts with screenshots |
-| §4.5 ≥2 group views, ≥3 justified indexes | Six views and five access indexes generated | Run 04/05 and collect grants and plans |
+| §4.5 constraints, 15 master and 50 main transactional | Translated seed executed successfully. entity_catalog classifies. Only roles (5 fixed) and access bridges exempt. See 06_counts | All 35 live counts verified. Retain screenshots |
+| §4.5 ≥2 group views, ≥3 justified indexes | Six views and five access indexes generated | Views and indexes verified. Pair saved after-plan with original before-plan and collect grants |
 | §4.5 two users or roles | optional/roles.sql generated | DBA approval, run and prove allowed and denied reads |
-| §4.5 atomic transaction, commit and rollback | Package, 07, 08, concurrency.py generated | Test commit, forced failure, retry and race |
+| §4.5 atomic transaction, commit and rollback | Package, 07, 08, concurrency.py generated | Rollback, retry, lifecycle and NOWAIT verified. Committed demo and last-slot race pending |
 | §4.5 indexing experiment | optional/plan.sql generated | Compare actual plans before and after |
-| §4.6 G1 ≥2, G2 ≥2 | Q01–08 and Q09–12, CASE Q17 | All SQL groups pending Oracle rows and interpretations |
+| §4.6 G1 ≥2, G2 ≥2 | Q01–08 and Q09–12, CASE Q17 | Q01–Q48 returned Oracle rows. Record interpretations |
 | G3 ≥2, G4 ≥3 | Q31–38 including HAVING, Q13–22 outer, self and multi-table | Capture each question, SQL, parameters, result and significance |
 | G5 ≥3, G6 ≥1 | Q23–30, Q39–42 | Include nonempty required set and empty test |
 | G7 ≥1, G8 ≥2 | 07 subquery UPDATE and Q43–48 | Show before, affected rows and after rollback |

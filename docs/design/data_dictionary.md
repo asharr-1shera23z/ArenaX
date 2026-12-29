@@ -1,6 +1,6 @@
 # Data dictionary · 1.0
 
-All listed columns are stored simple values. PK implies required. Numbers without scale are integers. All monetary amounts are PKR. Times use UTC. Registration placement is an official rank, null until awarded. Null password hash disables login. A player collection is represented by roster rows, a composite score by score_a and score_b, and derived metrics by the views.
+Columns are stored unless marked virtual. PK implies required. Numbers without scale are integers. All monetary amounts are PKR. Times use UTC. Registration placement is an official rank, null until awarded. Null password hash disables login. A player collection is represented by roster rows, a composite score by score_a and score_b, and derived metrics by the views.
 
 ## users — Login identity independent of profiles
 
@@ -137,6 +137,8 @@ All listed columns are stored simple values. PK implies required. Numbers withou
 | registered_at | TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL | Yes |
 | placement | NUMBER(4) CHECK(placement>0) | No |
 
+UQ_REGISTRATION_PLACEMENT makes assigned placements unique within each tournament. Unplaced registrations have no index entry. The separate registration ID, tournament ID and placement constraint supports the prize payout foreign key.
+
 ## registered_roster — Immutable lineup for one confirmed entry
 
 | Attribute | Type, domain and constraint | Required |
@@ -190,6 +192,9 @@ All listed columns are stored simple values. PK implies required. Numbers withou
 | slot_no | NUMBER(1) CHECK(slot_no IN (1,2)) | Yes |
 | registration_id | NUMBER(10) REFERENCES registrations | No |
 | checked_in_at | TIMESTAMP WITH TIME ZONE | No |
+| occupied_match_id | NUMBER(10) INVISIBLE GENERATED ALWAYS AS (CASE WHEN registration_id IS NOT NULL THEN match_id END) VIRTUAL | No |
+
+OCCUPIED_MATCH_ID is an invisible virtual column. It derives the match ID for an assigned registration and is NULL for each empty slot. UQ_OCCUPIED_SLOT enforces unique participants and supplies the parent key for FK_WINNER_SLOT.
 
 ## bracket_links — Winner routing between rounds
 
@@ -460,9 +465,13 @@ CREATE TABLE registrations (
  registered_at TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
  placement NUMBER(4) CHECK(placement>0),
  UNIQUE(tournament_id,competitor_id),
- UNIQUE(tournament_id,placement),
  UNIQUE(registration_id,tournament_id),
  UNIQUE(registration_id,tournament_id,placement)
+);
+CREATE UNIQUE INDEX uq_registration_placement
+ON registrations (
+    CASE WHEN placement IS NOT NULL THEN tournament_id END,
+    CASE WHEN placement IS NOT NULL THEN placement END
 );
 CREATE TABLE registered_roster (
  registration_id NUMBER(10) NOT NULL,
@@ -509,8 +518,9 @@ CREATE TABLE match_participants (
  slot_no NUMBER(1) CHECK(slot_no IN (1,2)),
  registration_id NUMBER(10) REFERENCES registrations,
  checked_in_at TIMESTAMP WITH TIME ZONE,
+ occupied_match_id NUMBER(10) INVISIBLE GENERATED ALWAYS AS (CASE WHEN registration_id IS NOT NULL THEN match_id END) VIRTUAL,
  PRIMARY KEY(match_id,slot_no),
- UNIQUE(match_id,registration_id)
+ CONSTRAINT uq_occupied_slot UNIQUE(registration_id,occupied_match_id)
 );
 CREATE TABLE bracket_links (
  source_match_id NUMBER(10) PRIMARY KEY REFERENCES matches,
@@ -545,7 +555,7 @@ CREATE TABLE match_results (
  created_at TIMESTAMP WITH TIME ZONE NOT NULL,
  UNIQUE(match_id,revision_no),
  UNIQUE(match_id,result_id),
- FOREIGN KEY(match_id,winner_registration_id) REFERENCES match_participants(match_id,registration_id),
+ CONSTRAINT fk_winner_slot FOREIGN KEY(winner_registration_id,match_id) REFERENCES match_participants(registration_id,occupied_match_id),
  FOREIGN KEY(match_id,submitted_by) REFERENCES referee_assignments(match_id,referee_id),
  FOREIGN KEY(match_id,verified_by) REFERENCES referee_assignments(match_id,referee_id)
 );

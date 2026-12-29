@@ -15,6 +15,6 @@ Download or clone the branch and open [the design index](docs/design/index.html)
 | Reports | [Q01–60](docs/query_catalog.md), [algebra and calculus](docs/relational_algebra_calculus.md) |
 | Execution | [Oracle](database/oracle/ORACLE_SETUP.md), [MongoDB](database/mongodb/MONGODB_SETUP.md), [synchronization](docs/integration/contract.md) |
 
-Oracle is authoritative for official competition, registrations and finance. MongoDB stores observations and verified versioned projections. Development uses separate schemas. The final demonstration requires one consistent pair of databases. No backend or frontend is included in this phase.
+Oracle is authoritative for official competition, registrations and finance. MongoDB stores observations and verified versioned projections. Ashar owns the shared Oracle schema and Q01–Q48. Zarak owns MongoDB, Q49–Q60, aggregation, migration and cross-database verification. Run the joint migration against Ashar’s existing schema and one selected MongoDB database.
 
 The written assessment brief §8 prohibits AI-generated submissions. The team reports instructor permission for assistance. Confirm and retain the permitted scope before submitting any generated work.

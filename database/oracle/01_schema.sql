@@ -101,9 +101,13 @@ CREATE TABLE registrations (
  registered_at TIMESTAMP WITH TIME ZONE DEFAULT SYSTIMESTAMP NOT NULL,
  placement NUMBER(4) CHECK(placement>0),
  UNIQUE(tournament_id,competitor_id),
- UNIQUE(tournament_id,placement),
  UNIQUE(registration_id,tournament_id),
  UNIQUE(registration_id,tournament_id,placement)
+);
+CREATE UNIQUE INDEX uq_registration_placement
+ON registrations (
+    CASE WHEN placement IS NOT NULL THEN tournament_id END,
+    CASE WHEN placement IS NOT NULL THEN placement END
 );
 CREATE TABLE registered_roster (
  registration_id NUMBER(10) NOT NULL,
@@ -150,8 +154,9 @@ CREATE TABLE match_participants (
  slot_no NUMBER(1) CHECK(slot_no IN (1,2)),
  registration_id NUMBER(10) REFERENCES registrations,
  checked_in_at TIMESTAMP WITH TIME ZONE,
+ occupied_match_id NUMBER(10) INVISIBLE GENERATED ALWAYS AS (CASE WHEN registration_id IS NOT NULL THEN match_id END) VIRTUAL,
  PRIMARY KEY(match_id,slot_no),
- UNIQUE(match_id,registration_id)
+ CONSTRAINT uq_occupied_slot UNIQUE(registration_id,occupied_match_id)
 );
 CREATE TABLE bracket_links (
  source_match_id NUMBER(10) PRIMARY KEY REFERENCES matches,
@@ -186,7 +191,7 @@ CREATE TABLE match_results (
  created_at TIMESTAMP WITH TIME ZONE NOT NULL,
  UNIQUE(match_id,revision_no),
  UNIQUE(match_id,result_id),
- FOREIGN KEY(match_id,winner_registration_id) REFERENCES match_participants(match_id,registration_id),
+ CONSTRAINT fk_winner_slot FOREIGN KEY(winner_registration_id,match_id) REFERENCES match_participants(registration_id,occupied_match_id),
  FOREIGN KEY(match_id,submitted_by) REFERENCES referee_assignments(match_id,referee_id),
  FOREIGN KEY(match_id,verified_by) REFERENCES referee_assignments(match_id,referee_id)
 );

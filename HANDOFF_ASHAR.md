@@ -1,20 +1,17 @@
-# Ashar · Member A
+# Ashar · Oracle owner
 
-Zarak ki session se common files ban gayi hain. Ab Oracle schema, migrations, competition, finance aur Q01–24 tum review karo.
+The existing FreeSQL schema is installed and verified. Use the [Oracle guide](database/oracle/ORACLE_SETUP.md) for current checks and the [progress tracker](PROJECT_PROGRESS.md) for measured results.
 
-1. Branch push ke baad [DATABASE_SETUP](DATABASE_SETUP.md) se fetch, switch, pull, venv aur private .env banao. [Oracle guide](database/oracle/ORACLE_SETUP.md) mein sign-in, personal schema, worksheet mode, DSN aur exact commands hain.
-2. Fresh FreeSQL pe 00_check → 01_schema → 02_seed → 03_rules → 04_views → optional/plan → 05_indexes → plan again → 06_counts. 07_tests aur 08_lifecycle rollback ke saath chalao. user_errors empty verify karo. Q01.sql se Q24.sql tak har query ka output, filters aur ek line interpretation save karo.
-3. Event 56 TEAM, four slots aur PKR 1000 wali commit aur last-slot demo sirf disposable copy pe karo. Q31, Q32, Q44 Zarak se verify karwao. Permissions aur MV optional scripts alag hain. Do database roles ka rubric proof zaroor arrange karo.
-4. Toornament registration artifact collect karo aur [normalization](docs/normalization/normalization.md) update karo. Same seed IDs aur integration owner Zarak se agree karo. Password share mat karo.
-5. Reviewed PR merge hone ke baad clean working tree pe ye exact commands chalao.
+1. Own all Oracle DDL, upgrades, deterministic seed, PL/SQL, privileges, storage, six report views, execution plans and SQL Q01–Q48. Keep the schema password and DSN in the private environment.
+2. Rerun the read-only checks below from the repository root when new evidence is needed. Keep each capture separate from the original installation output.
 
 ~~~powershell
-Set-Location D:\ArenaX
-git status -sb
-git fetch origin
-git switch main
-git pull --ff-only origin main
-.venv\Scripts\python -m pip install -r requirements.txt
+$stamp = Get-Date -Format yyyyMMdd-HHmmss
+.venv\Scripts\python.exe scripts/oracle_run.py verify
+.venv\Scripts\python.exe scripts/oracle_run.py plan | Tee-Object -FilePath "evidence/plan-$stamp.txt"
+.venv\Scripts\python.exe scripts/oracle_run.py queries --first 1 --last 48 | Tee-Object -FilePath "evidence/queries-$stamp.txt"
 ~~~
 
-Agar .venv missing hai to pehle root setup follow karo. Git pull database migrate nahi karta. Existing schema pe blind reinstall mat karna.
+3. Record interpretations for all 48 results. Keep the original pre-index capture for comparison. Collect role permission evidence in an authorized environment. Reserve the committed event 56 and last-slot race for a disposable test copy. Compare Q31, Q32 and Q44 after confirmation.
+4. Coordinate a stable snapshot window with Zarak. Provide the reviewed schema, dictionary, expected counts and IDs. Configure the Oracle side privately on the integration machine. Zarak leads the two sync runs and versioned comparisons using the [contract](docs/integration/contract.md).
+5. Capture the registration artifact for the [normalization workbook](docs/normalization/normalization.md). Verify a private backup and restore with Zarak.
