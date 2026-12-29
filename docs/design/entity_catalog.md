@@ -1,47 +1,39 @@
-# Entity guide
+# Entity decisions · 1.0
 
-AI-generated study reference for the supplied ArenaX v2 specification, sections 6–8. Use [the interactive ERD](ERD.html) to inspect a rectangle and its attributes. The course requires independent work for assessment.
-
-In the attribute column, ~ denotes a derived value and + denotes a set of values. The weak identifiers below are combined with the owner key. A Player uses the associated User identity under the name player_id.
-
-| Entity | Identity | Other attributes | Reason for a separate identity or profile |
+| Relation | Purpose and identity boundary | PK | Class |
 |---|---|---|---|
-| User | user_id | email, display_name, status, created_at, password_hash | A login survives changes of role. Email is unique after case normalization. |
-| Role | role_id | role_name | A permission bundle can be shared by many accounts. |
-| Player | player_id | gamer_tag, birth_date, ~age, +languages | A player inherits the account identity. Age is computed on the relevant eligibility date. Languages are optional for team communication. |
-| Organiser | user_id | organization_name | The account responsible for its own events and fee confirmations. |
-| Referee | user_id | certification | An official can have many assignments, subject to conflict checks. |
-| Ban | ban_id | starts_at, ends_at, reason | A dated restriction can expire without removing history. |
-| AuditEvent | event_id | action, entity_type, entity_id, occurred_at, correlation_id | A record of a sensitive action by an account. Exclude passwords and evidence content. |
-| Team | team_id | name, status, created_at | A team retains its identity through changes of captain and roster. |
-| Invitation | invitation_id | sent_at, status, responded_at | A pending invitation grants no playing rights. |
-| RosterMembership | membership_id | role, joined_at, left_at | One accepted spell on one team. A later rejoin creates a fresh spell. An active team needs exactly one captain. |
-| Competitor | competitor_id | entry_kind | A shared identity for one player or one team. Participation in the category is optional for both source sets. |
-| GameTitle | title_id | name, publisher | A title may be listed before its first event. |
-| Venue | venue_id | name, city, capacity | One physical site can host several LAN events. |
-| Tournament | tournament_id | name, format, entry_type, capacity, roster_size, entry_fee, deadline, start_at, status, ~confirmed_count | Exactly one organiser, title and modality. Capacity counts confirmed entries. |
-| OnlineTournament | tournament_id | platform | Inherits event details and requires a platform. |
-| LANTournament | tournament_id | ticket_capacity | Inherits event details and uses a physical venue. |
-| Registration | registration_id | fee_snapshot, status, registered_at, confirmed_at | One application per competitor and tournament. The snapshot preserves the quoted fee. |
-| Stage | stage_id | name, stage_order, format | An ordered competition phase inside one event. |
-| Match | match_id | round_no, scheduled_at, best_of, status | A scheduled contest belongs to a stage even before both participants are known. |
-| Game | match_id, game_no | status | A game number is local to its match. Its full key is (match_id, game_no). Versioned scores belong to result history. |
-| MatchResult | result_id | revision_no, reason, submitted_at, verified_at, ~dispute_deadline | One immutable submission per revision. The verified revision opens a 30-minute filing window. |
-| Dispute | dispute_id | reason, status, created_at | An affected captain or solo player can challenge a verified revision before its deadline. |
-| Decision | decision_id | outcome, notes, decided_at | An independent review records uphold, correct or replay. Preserve previous versions. |
-| SyncRequest | correlation_id | operation, status, created_at | A retryable evidence request has one stable ID. Zarak owns the private MongoDB evidence service. |
-| Payment | payment_id | amount, method, reference, recorded_at | A paid confirmation records one successful receipt. A free entry has none. |
-| Refund | refund_id | amount, reason, reference, recorded_at | Several partial refunds may reference one receipt. Their total cannot exceed that receipt. |
-| PrizeAllocation | tournament_id, placement | amount | A configured award for a place within an event. Full key (tournament_id, placement). |
-| Payout | payout_id | amount, reference, status, recorded_at | At most one payout record per allocation. Check official placement and unresolved disputes before recording. |
-| Sponsor | sponsor_id | name | Optional organization with access limited to its own agreements. |
-| Sponsorship | sponsorship_id | amount, agreed_at, status | An optional agreement supports a specific entry in a specific event. |
-| Ticket | ticket_id | price, status, reference | Optional admission to a LAN event. Capacity is independent of competitor slots. |
-
-## Assumptions for discussion
-
-- Display name has two components in the illustration. Decide whether two parts are needed before storing them separately. Language is an optional set for communication.
-- The payment example models successful receipts only. Storing failed attempts would change the number of related rows.
-- The diagrams assume one award per registration and one decision per case. A tournament with shared placements, multiple prizes or appeals needs a different rule.
-- Game identifies the contest within the series. Scores depend on the game and result revision together. The same game may therefore have a different recorded score in a corrected revision.
-- The conceptual model uses relationship attributes for assignments, roles, occupied match slots, snapshots, incidents and score history. These require attention during mapping. The diagrams omit physical storage details and MongoDB collection definitions.
+| users | Login identity independent of profiles | user_id | Master |
+| roles | Permission vocabulary reused across accounts | role_id | Fixed |
+| user_roles | Grants many roles per account | user_id,role_id | Bridge |
+| players | Competitive identity with optional birth date | player_id | Master |
+| organisers | Ownership profile for multiple events | user_id | Master |
+| referees | Certified match official | user_id | Master |
+| teams | Reusable squad with an independent lifecycle | team_id | Master |
+| roster_memberships | Historical tenure, including rejoining | membership_id | Transaction / detail |
+| player_bans | Time-bounded eligibility exception | ban_id | Transaction / detail |
+| competitors | Stable solo or team entrant identity | competitor_id | Master |
+| game_titles | Reusable discipline shared by events | title_id | Master |
+| venues | Physical site with its own capacity | venue_id | Master |
+| tournaments | Configured competition and entry policy | tournament_id | Master |
+| registrations | Application, confirmation and official finish | registration_id | Transaction / detail |
+| registered_roster | Immutable lineup for one confirmed entry | registration_id,player_id | Transaction / detail |
+| payments | Individual receipt or pending attempt | payment_id | Transaction / detail |
+| stages | Ordered phase grouping rounds | stage_id | Transaction / detail |
+| matches | Scheduled series and selected result | match_id | Transaction / detail |
+| match_participants | Numbered slot reserved before advancement | match_id,slot_no | Transaction / detail |
+| bracket_links | Winner routing between rounds | source_match_id | Transaction / detail |
+| referee_assignments | Many officials per series with assignment time | match_id,referee_id | Transaction / detail |
+| match_games | Dependent game with a local ordinal | match_id,game_no | Transaction / detail |
+| match_results | Append-only verdict with two assigned officials | result_id | Transaction / detail |
+| game_history | Historical game evidence for one verdict | result_id,game_no | Transaction / detail |
+| disputes | Appeal against a specific revision | dispute_id | Transaction / detail |
+| dispute_decisions | Single terminal review per appeal | decision_id | Transaction / detail |
+| incident_reports | Occurrence linking official, match and player | incident_id | Transaction / detail |
+| sponsors | Funding organisation independent of users | sponsor_id | Master |
+| sponsor_users | Delegated sponsor access | sponsor_id,user_id | Bridge |
+| sponsorships | Funding of one event entry | sponsorship_id | Transaction / detail |
+| refunds | Separately dated reversal of a payment | refund_id | Transaction / detail |
+| tickets | Individually referenced LAN admission | ticket_id | Transaction / detail |
+| prize_allocations | Configured award for a place | tournament_id,placement | Transaction / detail |
+| prize_payouts | Recorded transfer against an award | payout_id | Transaction / detail |
+| audit_events | Actor and correlation trail across workflows | event_id | Transaction / detail |

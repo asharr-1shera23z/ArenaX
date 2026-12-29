@@ -1,23 +1,20 @@
-# ArenaX
+# ArenaX · CSC270
 
-Esports Tournament & League Management System · CSC270
+Esports Tournament & League Management System — database foundation 1.0
 
-## Open the database study guide
+[Database setup](DATABASE_SETUP.md) · [Ashar](HANDOFF_ASHAR.md) · [Zarak](HANDOFF_ZARAK.md) · [Verification status](PROJECT_PROGRESS.md) · [PR notes](PULL_REQUEST.md)
 
-Download the repository using **Code → Download ZIP** and extract it. Open [docs/design/index.html](docs/design/index.html) in Edge, Chrome or Firefox. Each interactive HTML diagram also works by itself offline.
+Download or clone the branch and open [the design index](docs/design/index.html) locally. Each diagram includes offline controls. Start with the approved lifecycle and open the combined sheet for the implementation details.
 
-| Resource | What to explore |
-| --- | --- |
-| [Chen ERD](docs/design/ERD.html) · [full SVG](docs/design/ERD.svg) | Entries, players, teams, tournaments, competition, reviews and money |
-| [Enhanced ERD](docs/design/EERD.html) · [full SVG](docs/design/EERD.svg) | Inheritance, specialization, category, aggregation and composition |
-| [Entity catalog](docs/design/entity_catalog.md) | Identity, attributes and assumptions |
-| [Relationship catalog](docs/design/relationship_catalog.md) | Cardinality, participation and relationship attributes |
-| [EER concepts](docs/design/eer_concepts.md) | Explanations and questions for joint review |
+| Area | Source |
+|---|---|
+| Assessment | [Course brief](DB_Semester_Project_Description.pdf), [compliance matrix](docs/requirements/compliance.md), [requirements and decisions](docs/requirements/traceability.md) |
+| Original scope | [Proposal](ArenaX_Project_Proposal.pdf), [specification](ArenaX_Project_Specification.md), [Ashar workflow](ArenaX_Ashar_Workflow.pdf), [Zarak workflow](ArenaX_Zarak_Workflow.pdf) |
+| Concept | [Final Chen](docs/references/ArenaX_Chen_EERD_Final.html), [handoff](docs/references/ArenaX_Codex_Handoff.md), [change log](docs/design/CHANGELOG.md) |
+| Structure | [Mapping](docs/design/eer_to_relational_mapping.md), [keys](docs/design/relational_schema.md), [dictionary](docs/design/data_dictionary.md), [normalization](docs/normalization/normalization.html) |
+| Reports | [Q01–60](docs/query_catalog.md), [algebra and calculus](docs/relational_algebra_calculus.md) |
+| Execution | [Oracle](database/oracle/ORACLE_SETUP.md), [MongoDB](database/mongodb/MONGODB_SETUP.md), [synchronization](docs/integration/contract.md) |
 
-Choose a module and use the diagram menu to switch sheets. Click an entity to inspect its attributes. Drag the canvas to pan, use **+** or **−** to zoom and **Fit** to reset. **Save SVG** exports the current diagram. **Print / PDF** prints the entire selected sheet.
+Oracle is authoritative for official competition, registrations and finance. MongoDB stores observations and verified versioned projections. Development uses separate schemas. The final demonstration requires one consistent pair of databases. No backend or frontend is included in this phase.
 
-## Project status
-
-The HTML, SVG and catalogs are AI-generated study material based on the supplied [v2 specification](ArenaX_Project_Specification.md), [proposal](ArenaX_Project_Proposal.pdf) and team workflows for [Ashar](ArenaX_Ashar_Workflow.pdf) and [Zarak](ArenaX_Zarak_Workflow.pdf). The [course brief](DB_Semester_Project_Description.pdf) §8 requires students to author the assessed work independently.
-
-The repository currently contains references, study documents and empty application folders. The first planned integration test is a four-slot TEAM event with a PKR 1,000 fee. One valid confirmation should produce a single confirmed entry and PKR 1,000 in gross receipts. Live database verification is pending.
+The written assessment brief §8 prohibits AI-generated submissions. The team reports instructor permission for assistance. Confirm and retain the permitted scope before submitting any generated work.

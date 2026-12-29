@@ -1,217 +1,57 @@
-# Relationship guide
+# Relationship catalog · 1.0
 
-AI-generated study reference. Refer to [the ERD](ERD.html) for the exact diagram and [the EERD](EERD.html) for subtype constraints. Each row describes a connection on one sheet. Repeated boxes refer to the same entity across sheets.
+Read the pair at the named end as its number of links. Each child has at most one parent per FK. Nullability permits an unfilled role. Parents can exist before any child, with narrower lifecycle rules in the mapping.
 
-Read the pair next to an entity as the number of associations one instance can have. A minimum of zero is partial participation. A minimum of one is total participation. For example, each registration enters exactly one tournament and a tournament may have any number of registrations, including zero.
-
-## System overview
-
-### Competition lifecycle
-
-Read each (min,max) at the entity beside it. A competitor represents exactly one source, Player XOR Team. Select a rectangle to inspect its attributes.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Player (0,1) | Maps to | Competitor (0,1) | 1:1 | — |
-| Competitor (0,N) | Applies via | Registration (1,1) | 1:N | — |
-| Player (0,N) | Holds | RosterMembership (1,1) | 1:N | — |
-| RosterMembership (1,1) | Belongs to | Team (0,N) | N:1 | — |
-| Competitor (0,1) | Maps to | Team (0,1) | 1:1 | — |
-| Registration (1,1) | Enters | Tournament (0,N) | N:1 | — |
-| Tournament (0,N) | Contains | Stage (1,1) | 1:N | — |
-| Stage (0,N) | Schedules | Match (1,1) | 1:N | — |
-| Match (0,N) | Identifies | Game (1,1) | 1:N | identifying |
-
-### From application to settlement
-
-A challenged result holds advancement. Payment history survives withdrawal. A prize requires an official placement.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Payment (1,1) | Pays for | Registration (0,1) | 1:1 | — |
-| Registration (1,1) | Enters | Tournament (0,N) | N:1 | — |
-| Payment (0,N) | Has refund | Refund (1,1) | 1:N | — |
-| Registration (0,1) | Receives | Payout (1,1) | 1:1 | — |
-| Tournament (0,N) | Defines | PrizeAllocation (1,1) | 1:N | identifying |
-| PrizeAllocation (0,1) | Funds | Payout (1,1) | 1:1 | — |
-| Dispute (1,1) | Challenges | MatchResult (0,N) | N:1 | — |
-| MatchResult (1,1) | Revises | Match (0,N) | N:1 | — |
-
-## Users & authorization
-
-### Identity and access
-
-Roles carry permissions. A ban applies to one player for a time interval. A user may perform many audited actions.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Role (0,N) | Granted to | User (0,N) | M:N | granted_at |
-| User (0,N) | Performs | AuditEvent (1,1) | 1:N | — |
-| User (0,1) | Has profile | Player (1,1) | 1:1 | — |
-| Player (0,N) | Receives | Ban (1,1) | 1:N | — |
-
-### Profile ownership
-
-An account can hold more than one profile. The EER diagram makes the overlap explicit.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| User (0,1) | Plays as | Player (1,1) | 1:1 | — |
-| User (0,1) | Organises as | Organiser (1,1) | 1:1 | — |
-| User (0,1) | Officiates as | Referee (1,1) | 1:1 | — |
-| Player (0,N) | Receives | Ban (1,1) | 1:N | — |
-| Organiser (0,N) | Owns | Tournament (1,1) | 1:N | — |
-
-## Teams & players
-
-### Roster history
-
-Membership resolves the player–team M:N relationship. Role and dates belong to each membership period. A team can be empty while being set up.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Player (0,N) | Holds | RosterMembership (1,1) | 1:N | — |
-| RosterMembership (1,1) | Belongs to | Team (0,N) | N:1 | — |
-| Player (0,N) | Receives | Ban (1,1) | 1:N | — |
-| User (0,N) | Creates | Team (1,1) | 1:N | — |
-| Invitation (1,1) | Sent by | User (0,N) | N:1 | — |
-
-### Invitations and confirmed lineups
-
-Player is repeated for clarity. A pending application has no snapshot. A confirmed one needs exactly the eligible roster size and a player can appear only once per event.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Team (0,N) | Issues | Invitation (1,1) | 1:N | — |
-| Invitation (1,1) | Invites | Player (0,N) | N:1 | — |
-| Team (0,1) | Maps to | Competitor (0,1) | 1:1 | — |
-| Competitor (0,N) | Applies via | Registration (1,1) | 1:N | — |
-| Registration (0,N) | Snapshots | Player (0,N) | M:N | frozen_at |
-
-## Tournament & registration
-
-### Event setup
-
-Every tournament is either online or LAN. Use the enhanced view for total, disjoint specialization.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Organiser (0,N) | Owns | Tournament (1,1) | 1:N | — |
-| Tournament (1,1) | Uses title | GameTitle (0,N) | N:1 | — |
-| Tournament (0,1) | Held on LAN | LANTournament (1,1) | 1:1 | — |
-| LANTournament (1,1) | Hosted at | Venue (0,N) | N:1 | — |
-
-### Application and eligibility
-
-A single entry joins one competitor to one tournament. Reject mismatched entry type, expired applications, bans and duplicate players. Recheck capacity under lock.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Player (0,1) | Maps to | Competitor (0,1) | 1:1 | — |
-| Team (0,1) | Maps to | Competitor (0,1) | 1:1 | — |
-| Competitor (0,N) | Applies via | Registration (1,1) | 1:N | — |
-| Registration (1,1) | Enters | Tournament (0,N) | N:1 | — |
-| Player (0,N) | Appears in | Registration (0,N) | M:N | frozen_at |
-| Player (0,N) | Receives | Ban (1,1) | 1:N | — |
-| Registration (0,1) | Has receipt | Payment (1,1) | 1:1 | — |
-| Tournament (0,1) | Held online | OnlineTournament (1,1) | 1:1 | — |
-
-## Matches & competition
-
-### Competition structure
-
-Game is weak. A score pair belongs to one game and one result revision of the same match. A forfeit requires a reason and may have no game scores.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Tournament (0,N) | Contains | Stage (1,1) | 1:N | — |
-| Stage (0,N) | Schedules | Match (1,1) | 1:N | — |
-| Tournament (0,N) | Accepts | Registration (1,1) | 1:N | — |
-| Match (0,N) | Identifies | Game (1,1) | 1:N | identifying |
-| Registration (0,N) | Wins | MatchResult (1,1) | 1:N | — |
-| MatchResult (0,N) | Scores | Game (0,N) | M:N | score_a · score_b |
-
-### Slots, officials and progression
-
-The two Match boxes are roles of one entity. Each source feeds at most one later match. A target has at most two sources. Enforce distinct slots and an acyclic bracket.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Registration (0,N) | Contests | Match (0,2) | 2:N | slot_no · check_in |
-| Match (0,N) | Assigned to | Referee (0,N) | M:N | assigned_at |
-| Match (0,1) | Feeds | Match (0,2) | 2:1 | target_slot, source → target |
-
-### Incident report
-
-One report identifies the reporting referee, the match and the affected player together. Validate the assignment and the confirmed lineup. Repeated incidents need distinct incident numbers.
-
-Referee (0,N), Match (0,N) and Player (0,N) participate in Reports. Each occurrence requires one instance of all three. The relationship records incident_no, type, recorded_at and notes.
-
-## Disputes & verification
-
-### Result revisions
-
-Each dispute points to the exact submitted revision. The review assignment may be empty before triage. Exclude involved players and the original official from review.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Registration (0,N) | Wins | MatchResult (1,1) | 1:N | — |
-| MatchResult (1,1) | Revises | Match (0,N) | N:1 | — |
-| MatchResult (0,N) | Challenged by | Dispute (1,1) | 1:N | — |
-| User (0,N) | Files | Dispute (1,1) | 1:N | — |
-| Dispute (0,1) | Assigned to | Referee (0,N) | N:1 | — |
-| Match (0,N) | Staffed by | Referee (0,N) | M:N | assigned_at |
-
-### Review and decision
-
-Only a revision of that match can become final. A correction or replay needs fresh verification. An uphold retains the original deadline. Evidence sync may require retries.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Match (0,1) | Adopts final | MatchResult (0,1) | 1:1 | — |
-| MatchResult (0,1) | Verified by | Referee (0,N) | N:1 | verified_at |
-| MatchResult (0,N) | Challenged by | Dispute (1,1) | 1:N | — |
-| SyncRequest (1,1) | Evidence for | Dispute (0,N) | N:1 | — |
-| Dispute (0,1) | Closed by | Decision (1,1) | 1:1 | — |
-| Referee (0,N) | Decides | Decision (1,1) | 1:N | — |
-
-### Submission and responsibility
-
-A submitted result names a participating registration. The official must be assigned to this match and independent of its competitors.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Match (0,N) | Has revision | MatchResult (1,1) | 1:N | — |
-| MatchResult (1,1) | Submitted by | Referee (0,N) | N:1 | submitted_at |
-| Match (1,1) | Part of | Stage (0,N) | N:1 | — |
-| MatchResult (1,1) | Names winner | Registration (0,N) | N:1 | — |
-| Dispute (0,1) | Reviewed by | Referee (0,N) | N:1 | — |
-
-## Finance & payouts
-
-### Receipts and prize eligibility
-
-One prize per recipient per event is assumed. A payout must match both the official placement and the configured amount. Keep gross receipts, refunds and payouts distinct.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Payment (1,1) | Pays for | Registration (0,1) | 1:1 | — |
-| Registration (1,1) | Enters | Tournament (0,N) | N:1 | — |
-| Payment (0,N) | Has refund | Refund (1,1) | 1:N | — |
-| Registration (0,1) | Receives | Payout (1,1) | 1:1 | — |
-| Tournament (0,N) | Defines | PrizeAllocation (1,1) | 1:N | identifying |
-| PrizeAllocation (0,1) | Funds | Payout (1,1) | 1:1 | — |
-
-### Sponsorship and LAN tickets
-
-Extension scope. An organization can authorize multiple users. Confirm ticket availability independently of competition slots.
-
-| First end | Relationship | Second end | Ratio | Attributes or role |
-|---|---|---|---|---|
-| Sponsor (0,N) | Signs | Sponsorship (1,1) | 1:N | — |
-| Sponsorship (1,1) | Backs | Registration (0,N) | N:1 | — |
-| User (0,N) | Represents | Sponsor (0,N) | M:N | — |
-| User (0,N) | Buys | Ticket (1,1) | 1:N | — |
-| Ticket (1,1) | Admits to | LANTournament (0,N) | N:1 | — |
-
-The ratio column gives maximum multiplicities in first-to-second order. For Contests, 2:N means up to two entries per match and many matches per entry. For Feeds, 2:1 means up to two predecessor matches per target and one target per source.
+| Child | Participation | Relationship and columns | Parent | Participation | Ratio |
+|---|---|---|---|---|---|
+| user_roles | 1,1 | has account (user_id) | users | 0,N | N:1 |
+| user_roles | 1,1 | grants (role_id) | roles | 0,N | N:1 |
+| players | 1,1 | inherits (player_id) | users | 0,1 | 1:1 |
+| organisers | 1,1 | inherits (user_id) | users | 0,1 | 1:1 |
+| referees | 1,1 | inherits (user_id) | users | 0,1 | 1:1 |
+| teams | 1,1 | created by (created_by) | users | 0,N | N:1 |
+| roster_memberships | 1,1 | joins team (team_id) | teams | 0,N | N:1 |
+| roster_memberships | 1,1 | enlists (player_id) | players | 0,N | N:1 |
+| player_bans | 1,1 | restricts (player_id) | players | 0,N | N:1 |
+| competitors | 0,1 | represents (player_id) | players | 0,1 | 1:1 |
+| competitors | 0,1 | represents (team_id) | teams | 0,1 | 1:1 |
+| tournaments | 1,1 | owned by (organiser_id) | organisers | 0,N | N:1 |
+| tournaments | 1,1 | plays title (title_id) | game_titles | 0,N | N:1 |
+| tournaments | 0,1 | hosted at (venue_id) | venues | 0,N | N:1 |
+| registrations | 1,1 | enters event (tournament_id) | tournaments | 0,N | N:1 |
+| registrations | 1,1 | admits (competitor_id) | competitors | 0,N | N:1 |
+| registered_roster | 1,1 | freezes player (player_id) | players | 0,N | N:1 |
+| registered_roster | 1,1 | snapshots (registration_id,tournament_id) | registrations | 0,N | N:1 |
+| payments | 1,1 | pays for (registration_id) | registrations | 0,N | N:1 |
+| stages | 1,1 | divides (tournament_id) | tournaments | 0,N | N:1 |
+| matches | 1,1 | scheduled in (stage_id) | stages | 0,N | N:1 |
+| matches | 0,1 | selects final (match_id,final_result_id) | match_results | 0,1 | 1:1 |
+| match_participants | 1,1 | fills match (match_id) | matches | 0,2 | N:1 |
+| match_participants | 0,1 | seats (registration_id) | registrations | 0,N | N:1 |
+| bracket_links | 1,1 | advances from (source_match_id) | matches | 0,1 | 1:1 |
+| bracket_links | 1,1 | feeds slot (target_match_id,target_slot) | match_participants | 0,1 | 1:1 |
+| referee_assignments | 1,1 | covers (match_id) | matches | 0,N | N:1 |
+| referee_assignments | 1,1 | assigns (referee_id) | referees | 0,N | N:1 |
+| match_games | 1,1 | identifies (match_id) | matches | 0,N | N:1 |
+| match_results | 1,1 | revises (match_id) | matches | 0,N | N:1 |
+| match_results | 1,1 | declares win (match_id,winner_registration_id) | match_participants | 0,N | N:1 |
+| match_results | 1,1 | submitted by (match_id,submitted_by) | referee_assignments | 0,N | N:1 |
+| match_results | 1,1 | verified by (match_id,verified_by) | referee_assignments | 0,N | N:1 |
+| game_history | 1,1 | archives (result_id) | match_results | 0,N | N:1 |
+| disputes | 1,1 | raised by (raised_by) | players | 0,N | N:1 |
+| disputes | 1,1 | contests (match_id,result_id) | match_results | 0,N | N:1 |
+| dispute_decisions | 1,1 | settles (dispute_id) | disputes | 0,1 | 1:1 |
+| dispute_decisions | 1,1 | reviewed by (referee_id) | referees | 0,N | N:1 |
+| incident_reports | 1,1 | involves (player_id) | players | 0,N | N:1 |
+| incident_reports | 1,1 | reported by (match_id,referee_id) | referee_assignments | 0,N | N:1 |
+| sponsor_users | 1,1 | authorizes (sponsor_id) | sponsors | 0,N | N:1 |
+| sponsor_users | 1,1 | links login (user_id) | users | 0,N | N:1 |
+| sponsorships | 1,1 | funded by (sponsor_id) | sponsors | 0,N | N:1 |
+| sponsorships | 1,1 | backs entry (registration_id) | registrations | 0,N | N:1 |
+| refunds | 1,1 | rebates (payment_id) | payments | 0,N | N:1 |
+| tickets | 1,1 | admits to (tournament_id) | tournaments | 0,N | N:1 |
+| tickets | 1,1 | bought by (buyer_id) | users | 0,N | N:1 |
+| prize_allocations | 1,1 | budgets (tournament_id) | tournaments | 0,N | N:1 |
+| prize_payouts | 1,1 | executes (tournament_id,placement,amount) | prize_allocations | 0,1 | 1:1 |
+| prize_payouts | 1,1 | rewards (registration_id,tournament_id,placement) | registrations | 0,1 | 1:1 |
+| audit_events | 1,1 | acted by (actor_id) | users | 0,N | N:1 |

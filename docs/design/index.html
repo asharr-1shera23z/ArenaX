@@ -1,53 +1,7 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ArenaX · Database study guide</title>
-<style>
-*{box-sizing:border-box}body{margin:0;background:#f1f5f5;color:#152f42;font:16px/1.6 "Segoe UI",Arial,sans-serif}
-main,header div{max-width:1120px;margin:auto;padding:30px}header{background:#102c40;color:white}
-header div{display:flex;justify-content:space-between;gap:14px;align-items:center;padding-block:19px}
-header b{font-size:26px;letter-spacing:-1px}i{font-style:normal;color:#72e0c1}header span{color:#c8dce3}
-h1,h2,h3{line-height:1.16;letter-spacing:-.04em}h1{font-size:clamp(32px,5vw,52px);margin:10px 0}h2{margin-top:30px;font-size:25px}
-p{max-width:78ch;color:#436075}a{color:#006b62;font-weight:600;text-underline-offset:4px}
-section{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:22px;margin:27px 0}
-article{background:white;border:1px solid #d5dfe1;border-radius:14px;padding:22px}
-article svg{width:100%;background:#f7faf9;border-radius:9px}article h2{margin:15px 0 5px}article p{margin:10px 0 22px}
-article div{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
-.open{background:#086b61;color:white;padding:9px 16px;border-radius:7px;text-decoration:none}a:hover{color:#824214}.open:hover{background:#10433f;color:white}
-ol{padding-left:23px}li{margin:9px 0}aside{padding:14px 18px;background:#e4efed;border-left:4px solid #007467}
-footer{margin-top:25px;padding:18px 0;border-top:1px solid #cddddd;font-size:14px;color:#4b6677}
-@media(max-width:600px){main,header div{padding:16px}article{padding:16px}}
-</style></head>
-<body><header><div><b>Arena<i>X</i></b><span>CSC270 · Database study guide</span></div></header>
-<main><h1>Follow a tournament entry</h1>
-<p>Start with the rules for a valid entry. Use the diagrams to check who can enter, what a confirmed roster preserves and how a verified result can lead to a prize.</p>
-<aside>AI-generated study material based on the supplied ArenaX v2 specification and team workflows. Section 8 of the course brief requires student-authored assessed work.</aside>
-<section>
-<article><svg viewBox="0 0 440 142" role="img" aria-label="A registration enters one tournament">
-<g fill="none" stroke="#345268" stroke-width="2"><path d="M129 68H220M129 74H220M220 71H309"/></g>
-<rect x="10" y="46" width="120" height="50" stroke="#6d4a99" stroke-width="2" fill="#f1ebff"/>
-<path d="M154 71L220 34 286 71 220 108Z" fill="#fff3df" stroke="#a45319" stroke-width="2"/>
-<rect x="310" y="46" width="120" height="50" stroke="#126c63" stroke-width="2" fill="#dcf5ee"/>
-<g font-size="15" fill="#152f42" text-anchor="middle" font-weight="600"><text x="70" y="76">Registration</text><text x="220" y="76">Enters</text><text x="370" y="76">Tournament</text><text x="147" y="35">(1,1)</text><text x="294" y="35">(0,N)</text></g></svg>
-<h2>ERD · Chen notation</h2><p>Explore the lifecycle, inspect 31 entities and read both ends of a relationship. Find the weak Game entity and the recursive bracket link.</p>
-<div><a class="open" href="ERD.html">Explore ERD →</a><a href="ERD.svg">All sheets · SVG</a></div></article>
-<article><svg viewBox="0 0 440 142" role="img" aria-label="Tournament specializes into online or LAN">
-<path d="M217 35V72M223 35V72M220 72L105 113M220 72L335 113" fill="none" stroke="#345268" stroke-width="2"/>
-<g fill="#dcf5ee" stroke="#126c63" stroke-width="2"><rect x="149" y="7" width="142" height="36"/><rect x="27" y="99" width="156" height="36"/><rect x="257" y="99" width="156" height="36"/></g>
-<circle cx="220" cy="72" r="17" fill="#f1ebff" stroke="#6d4a99" stroke-width="2"/>
-<g font-size="15" fill="#152f42" font-weight="600" text-anchor="middle"><text x="220" y="30">Tournament</text><text x="220" y="77">d</text><text x="105" y="122">Online Tournament</text><text x="335" y="122">LAN Tournament</text></g></svg>
-<h2>EERD · Enhanced model</h2><p>Trace inherited attributes, overlapping user profiles, event subtypes and the competitor union. Inspect aggregation and composition.</p>
-<div><a class="open" href="EERD.html">Explore EERD →</a><a href="EERD.svg">All sheets · SVG</a></div></article></section>
-<h2>First review together</h2>
-<ol>
-<li><strong>Agree on the source.</strong> Confirm the studied system with the teacher. Each person should bring a public screen or document, save its URL and list the facts they can observe.</li>
-<li><strong>Ashar</strong> opens Tournament &amp; registration in ERD. Explain why the same team can enter several events and why a pending application does not count as a confirmed slot.</li>
-<li><strong>Zarak</strong> checks which IDs and filters Q31, Q32 and Q44 need. Ask what happens to the receipt total if the same payment joins to five roster rows.</li>
-<li><strong>Together</strong> open Teams &amp; players in EERD. Explain what identifies a solo entrant, a team and their entry in one event. Agree which facts are assumptions.</li>
-</ol>
-<h2>Expected demo, before any database test</h2>
-<p>A four-slot TEAM event charges PKR 1,000. With one pending application, expect zero confirmed entries and zero receipts. After confirmation, expect one confirmed entry, three available slots and PKR 1,000 gross receipts. Repeating the same confirmation must leave those totals unchanged.</p>
-<p>Choose a module and use its diagram menu to see all sheets. Select any rectangle to inspect its attributes. Use Fit to reset the canvas or Print / PDF for the current sheet.</p>
-<footer>Reference material · <a href="../../ArenaX_Project_Specification.md">Specification v2</a> · <a href="../../DB_Semester_Project_Description.pdf">Course brief</a> · <a href="../../ArenaX_Ashar_Workflow.pdf">Ashar workflow</a> · <a href="../../ArenaX_Zarak_Workflow.pdf">Zarak workflow</a></footer>
-</main></body></html>
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ArenaX · Database atlas</title>
+<style>body{background:#edf3f7;color:#142949;font:17px/1.6 system-ui;margin:7vw auto;padding:0 6%;max-width:1100px}h1{font-size:clamp(32px,6vw,64px);margin:0}small{letter-spacing:3px;color:#10645c}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(225px,1fr));gap:16px;margin:32px 0}article{background:#fff;padding:25px;border-top:5px solid #197f78}a{color:#115d85}h2{margin:0}nav a{display:inline-block;margin:6px 16px 6px 0}</style>
+<small>ARENAX / CSC270 / 1.0</small><h1>Database design</h1>Start with the tournament lifecycle. Open a module to inspect its keys and relationships.
+<section><article><h2><a href="EERD.html">Enhanced ERD</a></h2><p>Inheritance, competitor identity, weak games and event progression.</p><a href="EERD.svg">Combined SVG</a></article>
+<article><h2><a href="ERD.html">Chen ERD</a></h2><p>Entity attributes and participation for each relationship.</p><a href="ERD.svg">Full SVG</a></article>
+<article><h2><a href="relational_schema.html">Crow’s Foot</a></h2><p>Physical tables, data types and referenced keys.</p><a href="relational_schema.svg">Full SVG</a></article></section>
+<nav><a href="entity_catalog.md">Entities</a><a href="relationship_catalog.md">Relationships</a><a href="relational_schema.md">Keys</a><a href="data_dictionary.md">Dictionary</a><a href="eer_to_relational_mapping.md">Mapping</a><a href="../normalization/normalization.html">Normalization</a><a href="../query_catalog.md">Query catalog</a><a href="../references/ArenaX_Chen_EERD_Final.html">Original Chen</a></nav></html>

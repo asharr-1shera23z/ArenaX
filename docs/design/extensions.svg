@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="880" viewBox="0 0 1800 880" font-family="Arial, sans-serif" font-size="22" text-anchor="middle" fill="#162f4a">
+<rect width="1800" height="880" fill="#f7fbff"/>
+<g stroke="#24667b" stroke-width="2.5" fill="none">
+<path d="M250 130H700M250 210H660L730 150M850 130H1330"/>
+<path d="M250 460H1240M765 510V620"/>
+<rect x="50" y="365" width="1370" height="195" stroke-dasharray="9 6"/>
+<path d="M250 780H1200M765 730V675H905"/>
+<path d=""/>
+<path d="M1580 400V325M1540 325L1440 260M1620 325L1710 260"/>
+<ellipse cx="1580" cy="315" rx="85" ry="26" fill="white"/><ellipse cx="1440" cy="230" rx="83" ry="29"/><ellipse cx="1710" cy="230" rx="83" ry="29"/>
+<ellipse cx="1580" cy="575" rx="110" ry="34" fill="white"/><ellipse cx="1580" cy="575" rx="104" ry="28"/>
+<path d="M1580 705V745M1580 745H1438V575H1470"/>
+<ellipse cx="1580" cy="675" rx="120" ry="30" stroke-dasharray="6 5" fill="white"/>
+<g fill="#d8f4ee">
+<rect x="60" y="100" width="190" height="60"/><rect x="60" y="180" width="190" height="60"/><rect x="1330" y="100" width="190" height="60"/>
+<rect x="75" y="430" width="175" height="60"/><rect x="1190" y="430" width="200" height="60"/><rect x="675" y="610" width="180" height="60"/>
+<rect x="60" y="750" width="190" height="60"/><rect x="1200" y="750" width="190" height="60"/><rect x="900" y="645" width="190" height="60"/>
+<rect x="1490" y="400" width="180" height="60"/><rect x="1490" y="745" width="180" height="60"/>
+</g>
+<g fill="#ffedce"><path d="M635 130L775 70 915 130 775 190Z"/><path d="M610 460L765 395 920 460 765 525Z"/><path d="M635 780L765 720 895 780 765 840Z"/><path d="M655 585L765 560 875 585 765 610Z"/></g>
+</g>
+<text x="900" y="42" font-size="29" font-weight="700">Competition relationships · role names distinguish repeated entities</text>
+<text x="155" y="138">Match</text><text x="155" y="218">Referee</text><text x="1425" y="138">Player</text><text x="775" y="137">Reports incident</text>
+<text x="400" y="116">(0,N) subject match</text><text x="400" y="199">(0,N) reporter</text><text x="1130" y="116">(0,N) participant</text>
+<text x="700" y="260">Each incident requires one of each, with an assigned referee and a participating player.</text>
+<text x="730" y="345" font-weight="bold">Aggregation · the sponsored object is one registration</text>
+<text x="162" y="468">Competitor</text><text x="765" y="468">Registration</text><text x="1290" y="468">Tournament</text><text x="765" y="648">Sponsor</text>
+<text x="360" y="447">(0,N)</text><text x="1080" y="447">(0,N)</text><text x="765" y="592">Funds</text><text x="600" y="575">(0,N)</text><text x="600" y="636">(0,N)</text>
+<text x="155" y="787">Match</text><text x="765" y="787">Advances</text><text x="1295" y="787">Match</text><text x="995" y="682">Target slot</text>
+<text x="405" y="763">source (0,1)</text><text x="1050" y="763">target (0,2)</text><text x="849" y="716">(0,1)</text>
+<text x="1580" y="322">Score</text><text x="1440" y="238">score_a</text><text x="1710" y="238">score_b</text><text x="1580" y="438">Game</text>
+<text x="1580" y="582">players</text><text x="1580" y="682">roster_count</text><text x="1580" y="782">Registration</text>
+</svg>

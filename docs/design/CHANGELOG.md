@@ -1,0 +1,7 @@
+# Design changes · 1.0
+
+- Retained original course brief, workflows, proposal, master specification, docs/references/ArenaX_Chen_EERD_Final.html and ArenaX_Codex_Handoff.md. The download proposal is identical and the specification differs only in line endings. No original references were edited.
+- Replaced obsolete study content in docs/design/index.html, ERD.html, EERD.html, ERD.svg, EERD.svg, entity_catalog.md and relationship_catalog.md at the original paths. README was the external study guide entry point. Local navigation now points to the physical mapping and the retained Chen source.
+- Removed docs/design/eer_concepts.md, a discussion guide for the earlier model. Its responsibilities moved to eer_to_relational_mapping.md and extensions.svg. No old tracked generator or diagram test existed. Preserved application placeholders and Git history.
+- Added relational schema sheets, key and data tables, requirements, decision log, normalization, query and integration documentation. scripts/design.py reads 01_schema.sql, the approved overview, the supplemental sheet and the specification. Regenerate after any contract change.
+- Reconciled conceptual User with users, Game with match_games and subtype keys by inheritance. Added the game_history detail for immutable evidence. One table enforces total modality. Official rank lives on registration. The mapping explains every relationship adjustment. Extended sponsorship, league fixtures and ticket storage are required by Q22, Q27 and Q42.
