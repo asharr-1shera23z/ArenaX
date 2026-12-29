@@ -166,9 +166,11 @@ def require_empty_seed_tables(cur):
     print(f"Verified {len(counts)} empty seed tables.", flush=True)
 
 
-def capture_plan(cur, label, *, required=False):
+def capture_plan(cur, label, *, required=False, exclude_capacity=False):
     print(f"Execution plan ({label})", flush=True)
     explain, display = split_sql((base / 'optional/plan.sql').read_text())
+    if exclude_capacity:
+        explain = explain.replace('SELECT COUNT(*)', 'SELECT /*+ NO_INDEX(r AX_CAPACITY) */ COUNT(*)')
     # A fresh statement ID prevents display of an earlier plan across DDL changes.
     plan_id = "AX_" + uuid4().hex[:20]
     step = 'EXPLAIN PLAN'
@@ -181,6 +183,7 @@ def capture_plan(cur, label, *, required=False):
             print('\n'.join(lines), flush=True)
             if not any('SELECT STATEMENT' in line for line in lines):
                 raise RuntimeError("No SELECT execution plan returned")
+            return lines
     except (DatabaseError, RuntimeError) as error:
         print(f"Plan failed at {step} ({label}): {error}", flush=True)
         if required:
@@ -227,7 +230,7 @@ if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=('check', 'install', 'migrate-placement', 'resume',
                                          'verify', 'queries', 'test', 'lifecycle', 'placement-test',
-                                         'storage', 'plan', 'migrate-slots', 'slot-test'))
+                                         'storage', 'plan', 'plan-compare', 'migrate-slots', 'slot-test'))
     parser.add_argument('--first', type=int, default=1)
     parser.add_argument('--last', type=int, default=48)
     args = parser.parse_args()
@@ -251,6 +254,15 @@ if __name__=='__main__':
             run(cur, base / 'tests/match_slots.sql')
         elif mode == 'plan':
             capture_plan(cur, 'current indexes', required=True)
+        elif mode == 'plan-compare':
+            baseline = capture_plan(cur, 'AX_CAPACITY excluded by NO_INDEX',
+                                    required=True, exclude_capacity=True)
+            indexed = capture_plan(cur, 'current indexes', required=True)
+            if any('| AX_CAPACITY' in line for line in baseline):
+                raise RuntimeError('Comparison failed to exclude AX_CAPACITY')
+            if not any('| AX_CAPACITY' in line for line in indexed):
+                raise RuntimeError('Optimizer did not select AX_CAPACITY')
+            db.rollback()
         elif mode == 'migrate-placement':
             migrate_placement(cur)
         elif mode == 'resume':

@@ -43,6 +43,15 @@ Ashar completed the placement migration, atomic seed and installation of the ARE
 
 ## Pending
 
-- Ashar records SQL interpretations, compares the original before-plan capture with the saved after-plan, and arranges two-role evidence. Optional materialized views require privileges. Run the committed event 56 demo and actual last-slot race on a disposable copy.
+### Oracle finalization
+
+- Rechecked all 35 live seed tables against the PR #2 hashes. All 4,194 rows matched, with 6.375 MiB allocated of 10 MiB.
+- Captured a live plan comparison for the same COUNT query. Excluding AX_CAPACITY gave a constraint index plus table access at estimated cost 3. With AX_CAPACITY, Oracle chose its covering range scan at estimated cost 1. A true before-DDL comparison is included in the disposable restore workflow.
+- Recorded all 48 query concepts, row counts, sample binds and interpretations. The complete result rows and timings are in ignored private evidence. See [query verification](docs/oracle/query-verification.md).
+- Exported a coherent private Oracle snapshot and verified exact equality of all 4,194 visible rows against an isolated SQLite fixture rebuild. The guarded Oracle restore requires a separate empty owner.
+- The FreeSQL owner lacks CREATE ROLE, CREATE USER and GRANT ANY ROLE. Reader authorization verification requires a DBA-enabled disposable environment. The committed concurrent capacity test requires its own disposable seeded schema. Both harnesses and repeat commands are in [Oracle finalization](docs/oracle/ORACLE_FINALIZATION.md).
+- Prepared the [backend API contract and endpoint plan](docs/integration/backend-api-contract.md) for review after integration parity.
+
+- Ashar arranges the two-role evidence and runs the committed event 56 race and Oracle restoration on a disposable copy. Optional materialized views require privileges.
 - Zarak runs the MongoDB suite in the designated environment and leads versioned sync, repeat sync and three real Oracle-to-MongoDB comparisons with Ashar.
 - Both collect the two source artifacts, confirm instructor guidance, review the contract and test backup/restore. Application work follows database acceptance. See [compliance](docs/requirements/compliance.md) and [traceability](docs/requirements/traceability.md) for remaining requirements.
