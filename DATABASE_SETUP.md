@@ -1,26 +1,21 @@
-# ArenaX database 1.0 · dono members
+# ArenaX database setup
 
-PowerShell main repo root se kaam karo. Pehle branch GitHub par push honi chahiye. Agar local edits hain to unko pehle review aur save karo.
+Use the repository root in PowerShell. Ashar owns Oracle and Q01–Q48. Zarak owns MongoDB and Q49–Q60, aggregation, migration and cross-database verification. The shared Oracle source is already installed on Ashar's FreeSQL account.
+
+## Local Python setup
 
 ~~~powershell
-Set-Location D:\ArenaX
 git status -sb
-git fetch origin
-git switch feature/database-implementation
-git pull --ff-only origin feature/database-implementation
-python -m venv .venv
-.venv\Scripts\python -m pip install -r requirements.txt
+if (!(Test-Path .venv\Scripts\python.exe)) { python -m venv .venv }
+.venv\Scripts\python.exe -m pip install -r requirements.txt
 if (!(Test-Path .env)) { Copy-Item .env.example .env }
-notepad .env
 git check-ignore .env
 ~~~
 
-Apna ORACLE_USER, ORACLE_PASSWORD aur ORACLE_DSN FreeSQL ke connection panel se lo. Values ko single quotes mein likh sakte ho. MONGODB_URI local default mongodb://127.0.0.1:27017/ aur MONGODB_DATABASE arenax_dev rakho. .env private hai, dono members apni alag file banayen. Agar purani MONGO_URI ya MONGO_DB keys hain to unhein naye naam do. Real passwords, wallet, signed link ya screenshots Git mein mat daalna.
-
-1. Dono [Oracle guide](database/oracle/ORACLE_SETUP.md) follow karo. Personal schema alag hoga, version aur IDs same honge.
-2. Zarak [Mongo guide](database/mongodb/MONGODB_SETUP.md) se local database bana kar original Oracle data migrate kare.
-3. Integration ke liye ek verified schema aur ek Mongo database select karo. Pehle baseline sync, phir workflow changes aur dobara sync. Git sirf files sync karta hai. Apni live rows ko Git merge se combine karne ki koshish mat karo.
-4. Har run ka version, machine, date, query ID, filters, actual rows, time aur interpretation evidence/ mein privately save karo. Credentials crop karo. Do private backups rakho. Fresh machine par restore aur repeat demo karo.
+- **Ashar** maintains ORACLE_USER, ORACLE_PASSWORD and ORACLE_DSN privately. Start with the [verified schema checks](database/oracle/ORACLE_SETUP.md). Use install only when provisioning a fresh empty environment.
+- **Zarak** sets MONGODB_URI and MONGODB_DATABASE in his private environment. Oracle settings can stay empty for local MongoDB work. Follow the [MongoDB guide](database/mongodb/MONGODB_SETUP.md).
+- **Joint migration** runs on an integration machine with both connections. Ashar configures Oracle there and Zarak configures MongoDB. Freeze source writes while Zarak performs sync, repeat sync, and version verification using the [integration contract](docs/integration/contract.md).
+- Store credentials, wallets, evidence and backups privately. Record date, version, query ID, filters, rows, elapsed time and interpretation. Keep two private copies and verify restoration on another machine.
 
 ### Offline checks
 

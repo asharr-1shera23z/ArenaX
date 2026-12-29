@@ -34,7 +34,7 @@ Read the pair at the named end as its number of links. Each child has at most on
 | referee_assignments | 1,1 | assigns (referee_id) | referees | 0,N | N:1 |
 | match_games | 1,1 | identifies (match_id) | matches | 0,N | N:1 |
 | match_results | 1,1 | revises (match_id) | matches | 0,N | N:1 |
-| match_results | 1,1 | declares win (match_id,winner_registration_id) | match_participants | 0,N | N:1 |
+| match_results | 1,1 | declares win (winner_registration_id,match_id) | match_participants | 0,N | N:1 |
 | match_results | 1,1 | submitted by (match_id,submitted_by) | referee_assignments | 0,N | N:1 |
 | match_results | 1,1 | verified by (match_id,verified_by) | referee_assignments | 0,N | N:1 |
 | game_history | 1,1 | archives (result_id) | match_results | 0,N | N:1 |

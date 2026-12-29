@@ -9,6 +9,7 @@ ddl=(base/'01_schema.sql').read_text()
 tables=dict(re.findall(r'CREATE TABLE (\w+) \(\n(.*?)\n\);',ddl,re.S))
 columns={}; pk={}; keys={}; edges={}; unique={}
 for name,body in tables.items():
+    body=re.sub(r'CONSTRAINT \w+ (?=UNIQUE|FOREIGN KEY)', '', body)
     cols=columns[name]={}
     uniq=unique[name]=[]
     for row in body.splitlines():
@@ -20,7 +21,8 @@ for name,body in tables.items():
             cols[field]=definition
             if 'PRIMARY KEY' in row: pk[name]=field
             if 'UNIQUE' in row: uniq.append(field)
-    def mandatory(c): return c in pk[name].split(',') or 'NOT NULL' in cols[c]
+    def mandatory(c):
+        return c in pk[name].split(',') or 'NOT NULL' in cols[c].split(' GENERATED ALWAYS')[0]
     keys[name]=[pk[name]]
     for key in uniq:
         parts=key.split(',')
@@ -80,8 +82,11 @@ def md(headers):
 def line(*values): return '| '+' | '.join(values)+' |\n'
 catalog='# Entity decisions · 1.0\n\n'+md('Relation/Purpose and identity boundary/PK/Class')
 relations='# Relationship catalog · 1.0\n\nRead the pair at the named end as its number of links. Each child has at most one parent per FK. Nullability permits an unfilled role. Parents can exist before any child, with narrower lifecycle rules in the mapping.\n\n'+md('Child/Participation/Relationship and columns/Parent/Participation/Ratio')
-schema='# Oracle contract · 1.0\n\nA superkey contains a candidate key. Each chosen ID identifies an independent record without mutable descriptive data. Association and weak keys use the smallest combination that distinguishes repeated occurrences. Remove either part and several rows can share the remainder. Alternate keys are mandatory minimal unique groups. Nullable unique indexes are conditional, including the two competitor arms.\n\n'+md('Relation/Attributes with types/Superkeys (examples)/Candidate keys/Primary/Alternate/Foreign keys')
-dictionary='# Data dictionary · 1.0\n\nAll listed columns are stored simple values. PK implies required. Numbers without scale are integers. All monetary amounts are PKR. Times use UTC. Registration placement is an official rank, null until awarded. Null password hash disables login. A player collection is represented by roster rows, a composite score by score_a and score_b, and derived metrics by the views.\n\n'
+placement_note = ('UQ_REGISTRATION_PLACEMENT makes assigned placements unique within each tournament. '
+                  'Unplaced registrations have no index entry. The separate registration ID, tournament ID '
+                  'and placement constraint supports the prize payout foreign key.')
+schema='# Oracle contract · 1.0\n\nA superkey contains a candidate key. Each chosen ID identifies an independent record without mutable descriptive data. Association and weak keys use the smallest combination that distinguishes repeated occurrences. Remove either part and several rows can share the remainder. Alternate keys are mandatory minimal unique groups.\n\n'+placement_note+'\n\n'+md('Relation/Attributes with types/Superkeys (examples)/Candidate keys/Primary/Alternate/Foreign keys')
+dictionary='# Data dictionary · 1.0\n\nColumns are stored unless marked virtual. PK implies required. Numbers without scale are integers. All monetary amounts are PKR. Times use UTC. Registration placement is an official rank, null until awarded. Null password hash disables login. A player collection is represented by roster rows, a composite score by score_a and score_b, and derived metrics by the views.\n\n'
 labels={}
 for i,(name,cols) in enumerate(columns.items()):
     kind='Fixed' if name=='roles' else 'Bridge' if name in ('sponsor_users','user_roles') else 'Master' if i<7 or name in ('competitors','game_titles','venues','sponsors','tournaments') else 'Transaction / detail'
@@ -89,9 +94,15 @@ for i,(name,cols) in enumerate(columns.items()):
     dictionary+='## '+name+' — '+purposes[i]+'\n\n'+md('Attribute/Type, domain and constraint/Required')
     fields=[]; refs=[]
     for c,d in cols.items():
-        fields.append(c+' '+re.split(' PRIMARY| DEFAULT| NOT| REFERENCES| UNIQUE| CHECK',d)[0])
+        fields.append(c+' '+re.split(' PRIMARY| DEFAULT| NOT| REFERENCES| UNIQUE| CHECK| INVISIBLE',d)[0])
         dictionary+=line(c,d,'Yes' if mandatory(c) else 'No')
     dictionary+='\n'
+    if name == 'match_participants':
+        dictionary+=('OCCUPIED_MATCH_ID is an invisible virtual column. It derives the match ID for '
+                     'an assigned registration and is NULL for each empty slot. UQ_OCCUPIED_SLOT '
+                     'enforces unique participants and supplies the parent key for FK_WINNER_SLOT.\n\n')
+    if name == 'registrations':
+        dictionary+=placement_note+'\n\n'
     for local,parent,remote,a,b in edges[name]:
         remote=remote or pk[parent]
         assert all(c in columns[parent] for c in remote.split(','))

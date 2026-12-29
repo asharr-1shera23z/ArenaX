@@ -19,14 +19,18 @@ Ping pe ok 1, Compass refresh pe five collections aur baseline mein 54 telemetry
 
 ## Actual Oracle migration
 
-Apne Oracle setup 01–06 aur baseline checks pehle complete karo. Same schema select karo jis ke results compare karne hain. .env ka database aur mongosh URI same hon. Oracle seed ko manually Mongo mein mirror mat karna.
+Zarak owns the migration and all three comparisons. Use the integration machine with Ashar's verified FreeSQL connection. Ashar enters his own Oracle settings privately there. Zarak configures the selected MongoDB database, checks the shell and Python target the same database, then runs these commands during an agreed stable snapshot window.
 
 ~~~powershell
 .venv\Scripts\python database/migration/migrate.py sync | Tee-Object evidence/sync.txt
+if ($LASTEXITCODE -ne 0) { throw 'Snapshot sync failed' }
+$version = Get-Content evidence/sync.txt -TotalCount 1
+if ($version -notmatch '^v1-[0-9a-f]{64}$') { throw 'Check the first sync output' }
 .venv\Scripts\python database/migration/migrate.py sync
-.venv\Scripts\python database/migration/migrate.py verify
+if ($LASTEXITCODE -ne 0) { throw 'Snapshot retry failed' }
+.venv\Scripts\python database/migration/migrate.py verify $version
 ~~~
 
-Pehli output line ka v1- digest copy karke verify ke end pe argument do, jaise `verify v1-PASTE_FULL_DIGEST` mein full string replace karo. Dono runs ke beech writes freeze rakho. Expected baseline per version 56 event aur 229 entry documents hai. Har comparison mein Oracle list, Mongo list aur MATCH True check karo. Sirf verified version use karo. evidence/migration.log mein retry par inserted=0 expect karo. Agar Oracle badal gaya to new version sync karo aur fresh evidence lo. Failed run ko publish mat karo. [Protocol](../../docs/integration/contract.md) mein exact filtering aur recovery hai.
+Dono runs ke beech writes freeze rakho. Expected baseline per version 56 event aur 229 entry documents hai. Har comparison mein Oracle list, Mongo list aur MATCH True check karo. Sirf verified version use karo. evidence/migration.log mein retry par inserted=0 expect karo. Agar Oracle badal gaya to new version sync karo aur fresh evidence lo. Failed run ko publish mat karo. [Protocol](../../docs/integration/contract.md) mein exact filtering aur recovery hai.
 
 ECONNREFUSED par service/port, command not found par PATH, code 121 par BSON types aur required fields, 11000 par duplicate key inspect karo. Existing validator mismatch ho to backup aur contract review ke baghair collMod ya drop mat karo. Snapshot drift aaye to source IDs, amount paisa aur digest compare karo. Test evidence mein validation, CRUD, pipelines, explain, retry log aur teeno comparison screenshots rakho. Compass Export Collection se approved synthetic data JSON mein private submission copy ke liye export karo.

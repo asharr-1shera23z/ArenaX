@@ -1,4 +1,6 @@
-# Prepare ArenaX database foundation 1.0
+# Historical PR #1 · ArenaX database foundation 1.0
+
+Merged into main. The commands below describe the original foundation branch. Current ownership, verification and integration instructions are in [DATABASE_SETUP.md](DATABASE_SETUP.md).
 
 ## Proposed PR description
 
