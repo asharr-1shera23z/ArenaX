@@ -4,7 +4,19 @@ Esports Tournament & League Management System with a verified Oracle and MongoDB
 
 [Database setup](DATABASE_SETUP.md) · [Ashar](HANDOFF_ASHAR.md) · [Zarak](HANDOFF_ZARAK.md) · [Verification status](PROJECT_PROGRESS.md) · [PR notes](PULL_REQUEST.md)
 
-## Run the backend on Windows
+## Run ArenaX on Windows
+
+From the repository root, use the existing private database configuration:
+
+~~~powershell
+.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+npm ci --prefix frontend
+.\start-arenax.ps1 -Open
+~~~
+
+Open [ArenaX](http://127.0.0.1:5173/), [Swagger](http://127.0.0.1:8001/docs) and [database health](http://127.0.0.1:8001/api/v1/health). See the [web runbook](frontend/README.md) for demo roles, stopping and restarting, browser checks and application documentation.
+
+## Run only the backend
 
 From the repository root with the existing private database environment:
 

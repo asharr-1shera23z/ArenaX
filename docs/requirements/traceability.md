@@ -51,7 +51,7 @@ Each row gives the responsible actor and future screen, database boundary and an
 
 ## Backend and GUI traceability
 
-The [backend implementation report](../integration/backend-api-contract.md) records live HTTP tests and the [frontend handoff](../integration/frontend-handoff.md) maps the remaining GUI work.
+The [backend implementation report](../integration/backend-api-contract.md) records live HTTP tests. The [application route and API mapping](../integration/application-web.md) links each implemented GUI workspace to its database boundary.
 
 | Rubric requirement | Current application evidence | Remaining GUI evidence |
 | --- | --- | --- |

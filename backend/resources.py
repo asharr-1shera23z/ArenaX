@@ -93,7 +93,9 @@ def paged(cur, sql, key, page, binds):
 
 
 EVENT_FIELDS = """tournament_id,organiser_id,title_id,name,format,entry_type,modality,platform,
-    venue_id,ticket_capacity,capacity,roster_size,entry_fee*100 fee_paisa,deadline,start_at,status"""
+    venue_id,ticket_capacity,capacity,roster_size,entry_fee*100 fee_paisa,deadline,start_at,status,
+    (select count(*) from registrations r where r.tournament_id=tournaments.tournament_id
+        and r.status='CONFIRMED') confirmed_count"""
 TABLES = [
     (
         "game-titles",
@@ -151,6 +153,7 @@ def install_resource(path, table, key, model, fields, owner, permission):
         page: Annotated[Page, Depends()],
         status: str | None = None,
         title_id: int | None = None,
+        format: Literal["SINGLE_ELIM", "LEAGUE"] | None = None,
     ):
         # Oracle treats an empty string as NULL.
         query = f"select {fields} from {table} where (:term is null or instr(lower(name),lower(:term))>0)"
@@ -163,6 +166,10 @@ def install_resource(path, table, key, model, fields, owner, permission):
             require(table == "tournaments", "Unsupported title filter", 422)
             query += " and title_id=:title_id"
             binds["title_id"] = title_id
+        if format:
+            require(table == "tournaments", "Unsupported tournament format filter", 422)
+            query += " and format=:event_format"
+            binds["event_format"] = format
         return paged(cur, query + public, key, page, binds)
 
     def detail(record_id: int, cur: DB):

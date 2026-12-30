@@ -76,7 +76,15 @@ Verified both stores using the merged implementation at `bc2042b`. The five Mong
 - Verified signup, login, logout, role and ownership checks, scoped registration, receipt retry, refund bounds, bracket seeding, check-ins, independent review, dispute and payout through HTTP tests. Verified dashboard, analytics and current snapshot status.
 - A private MongoDB test database verified synchronization, drift detection, telemetry and evidence writes. The five working collections still contained 447 documents. The Oracle baseline matched all 4,194 visible rows across 35 tables after rollback-safe testing. The [backend report](docs/integration/backend-api-contract.md) and [frontend handoff](docs/integration/frontend-handoff.md) list the interfaces and scope limits.
 
+## Application phase 2 · frontend
+
+- Built the React/Vite site, default dark and persistent light themes, approved ArenaX branding, and role-aware workspace. Oracle and MongoDB data flow through the existing FastAPI API.
+- Verified public discovery, live totals, format filtering, bracket navigation and zoom, published prizes, theme persistence and six responsive widths in Edge. Protected browser requests used real FastAPI and a rollback-only Oracle fixture connection.
+- Verified browser sign-in and sign-out, role-aware navigation, game title/venue/team/tournament CRUD, all 60 Query Center executions, live finance, MongoDB charts and enabled integration status. Production build, TypeScript and lint passed.
+- Verified the four-slot browser scenario from signup and tournament publication through solo registration and receipt confirmation. The public page showed one of four slots confirmed and finance showed PKR 1,000 gross.
+- The [web runbook](frontend/README.md) includes startup and demo commands. The [route and architecture guide](docs/integration/application-web.md) maps the application to its API boundaries. Keep screenshots under ignored `evidence/frontend/`.
+
 ## Pending
 
 - Ashar collects two-reader role evidence in a DBA-enabled environment and runs the Oracle restore and committed event 56 last-slot race on a disposable copy. Capture the true before/after index plans during that restore and retain the original pre-index evidence if available. Optional materialized views require privileges.
-- Both collect the original normalization source artifacts, retain instructor guidance and verify recovery on a second machine. Frontend development and GUI acceptance remain pending. See [compliance](docs/requirements/compliance.md) and [traceability](docs/requirements/traceability.md).
+- Both collect the original normalization source artifacts, retain instructor guidance, verify recovery on a second machine and assemble the final report evidence. Automated round-robin scheduling, league settlement and binary evidence transfer remain future work. See [compliance](docs/requirements/compliance.md) and [traceability](docs/requirements/traceability.md).
