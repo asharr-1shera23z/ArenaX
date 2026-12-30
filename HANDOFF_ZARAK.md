@@ -9,7 +9,9 @@ Zarak owns MongoDB, Q49–Q60, migration and cross-store checks. Ashar owns the 
 - The private backup restored into a fresh local database. Documents, index definitions and collection options matched. The two versioned snapshot collections await the shared source.
 - A fixture-only test on a separate MongoDB port covered the joint runner, version changes, retry, three comparisons and drift. Live FreeSQL verification requires Ashar's machine.
 
-## Next joint session
+## Integration on Ashar's PC
+
+The live run passed all three phases and all three comparisons. Use the [integration report](docs/integration/live-verification.md) for the accepted run, document counts and evidence locations. For a later joint run, use the following procedure.
 
 1. Follow [the English setup and evidence guide](database/mongodb/MONGODB_SETUP.md). Use the same reviewed commit on Ashar's machine. Configure the local MongoDB database there and let Ashar retain his existing private Oracle connection.
 2. Pause writes and run `.venv\Scripts\python database/migration/migrate.py joint`. Review the [contract](docs/integration/contract.md) and require three successful phases, a stable version, zero retry inserts and all three matches. Save the evidence privately.

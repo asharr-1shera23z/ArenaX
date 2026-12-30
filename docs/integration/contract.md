@@ -22,7 +22,9 @@ All other relationships in the FK catalog stay in Oracle. Resolve titles, sponso
 4. SQL is shorter for these authoritative joins. Mongo simplifies reading frozen lineups and precomputed gross. A selective version index can reduce reads, while full totals still scan the qualifying group. Compare plans and timings on identical data before claiming a winner. Immutable versions and multikey indexes cost writes and storage. Retain only approved versions after backup.
 5. For integration, designate one schema and Mongo database. Export authorized synthetic data privately and test a restore on another machine. Rebuild empty environments from ordered scripts and migrate again. Never concatenate separate teams' live data or silently replace a snapshot.
 
-## Joint verification for PR #2
+## Joint verification on Ashar's PC
+
+The first live synchronization passed. See the [integration report](live-verification.md) for the measured results and the private verification report that identifies the accepted snapshot version.
 
 Ashar's machine hosts the live session. Use his existing verified schema and the dedicated local MongoDB database. The [joint command](../../database/mongodb/MONGODB_SETUP.md) opens three separate read-only Oracle transactions, releasing each with rollback. It checks the 56/229 baseline, confirms the 54 demo game revisions, titles, player lineups, dispute uploaders and activity references against Oracle, and pins the first digest for retry and verification. The occupied slot virtual column and nullable placements are outside the snapshot contract.
 
