@@ -7,6 +7,7 @@ Request bodies, parameters and typed examples are described in the [frontend han
 | Method and route | Operation |
 | --- | --- |
 | `GET /api/v1/health` | Health |
+| `GET /api/v1/config` | Public application capabilities |
 
 ## Identity
 

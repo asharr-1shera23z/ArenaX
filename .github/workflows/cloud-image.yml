@@ -1,0 +1,33 @@
+name: Cloud image
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  image:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the Docker image
+        run: docker build -t arenax-cloud .
+      - name: Verify startup and same-origin routing without database credentials
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker run --detach --rm --name arenax-cloud-check --publish 127.0.0.1:18080:18080 \
+            -e PORT=18080 -e MONGODB_DATABASE=arenax_dev \
+            -e 'MONGODB_URI=mongodb+srv://arenax_app:ci-placeholder@no-cluster.mongodb.net/' \
+            -e ORACLE_USER=ci-placeholder -e ORACLE_PASSWORD=ci-placeholder \
+            -e 'ORACLE_DSN=tcps://example.invalid:1522/placeholder' \
+            -e "ARENAX_SNAPSHOT_VERSION=v1-$(printf '%064d' 0)" arenax-cloud
+          trap 'docker logs arenax-cloud-check || true; docker stop arenax-cloud-check || true' EXIT
+          curl -fsS --retry 15 --retry-connrefused --retry-delay 1 http://127.0.0.1:18080/healthz
+          curl -fsS -H 'Accept: text/html' http://127.0.0.1:18080/tournaments/1 | grep -q 'ArenaX'
+          curl -fsS http://127.0.0.1:18080/theme.js | grep -q arenax-theme
+          curl -fsS http://127.0.0.1:18080/api/v1/config | grep -q '"signup_open":false'
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/api/missing)" = 404
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:18080/docs)" = 404

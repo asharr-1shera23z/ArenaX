@@ -84,6 +84,12 @@ Verified both stores using the merged implementation at `bc2042b`. The five Mong
 - Verified the four-slot browser scenario from signup and tournament publication through solo registration and receipt confirmation. The public page showed one of four slots confirmed and finance showed PKR 1,000 gross.
 - The [web runbook](frontend/README.md) includes startup and demo commands. The [route and architecture guide](docs/integration/application-web.md) maps the application to its API boundaries. Keep screenshots under ignored `evidence/frontend/`.
 
+## Cloud deployment checkpoint
+
+- Copied and verified the working MongoDB baseline in Atlas using separate migration and runtime identities. All 447 BSON documents, five validators, 13 indexes, 56 tournament snapshots, 229 registration snapshots and three Oracle comparisons matched. Evidence is in the ignored `evidence/atlas-*.json` records.
+- Verified Oracle FreeSQL TCPS from Ashar's machine. The built React bundle served by FastAPI in the hosted profile passed browser theme, navigation and refresh checks with Oracle and Atlas live. Verified closed signup, resource ownership, administrator query access and logout using rollback-safe local tests.
+- Prepared the Docker and Render configuration and [cloud runbook](docs/integration/cloud-deployment.md). Render service creation, outbound CIDR allowlisting, public HTTPS and Render-to-database connectivity remain pending until the service is configured.
+
 ## Pending
 
 - Ashar collects two-reader role evidence in a DBA-enabled environment and runs the Oracle restore and committed event 56 last-slot race on a disposable copy. Capture the true before/after index plans during that restore and retain the original pre-index evidence if available. Optional materialized views require privileges.

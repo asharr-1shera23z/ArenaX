@@ -1,0 +1,25 @@
+services:
+  - type: web
+    name: arenax
+    runtime: docker
+    plan: free
+    branch: main
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeployTrigger: commit
+    envVars:
+      - key: ARENAX_ENV
+        value: production
+      - key: MONGODB_DATABASE
+        value: arenax_dev
+      - key: MONGODB_URI
+        sync: false
+      - key: ORACLE_USER
+        sync: false
+      - key: ORACLE_PASSWORD
+        sync: false
+      - key: ORACLE_DSN
+        sync: false
+      - key: ARENAX_SNAPSHOT_VERSION
+        sync: false

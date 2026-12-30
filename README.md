@@ -16,6 +16,10 @@ npm ci --prefix frontend
 
 Open [ArenaX](http://127.0.0.1:5173/), [Swagger](http://127.0.0.1:8001/docs) and [database health](http://127.0.0.1:8001/api/v1/health). See the [web runbook](frontend/README.md) for demo roles, stopping and restarting, browser checks and application documentation.
 
+## Cloud deployment
+
+The [Render and Atlas runbook](docs/integration/cloud-deployment.md) covers the single Docker service, private runtime configuration, Atlas migration and IP ranges, HTTPS verification, rollback and future releases.
+
 ## Run only the backend
 
 From the repository root with the existing private database environment:

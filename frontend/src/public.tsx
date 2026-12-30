@@ -20,6 +20,7 @@ function EventCard({event, subtitle, index = 0}: {event: Featured & {capacity?:n
 }
 
 export function Landing() {
+  const signup = useApi<{signup_open:boolean}>('/config').data?.signup_open
   const totals = useApi<Platform>('/platform')
   const featured = useApi<{items:Featured[]}>('/featured')
   const recent = useApi<Page<Tournament>>('/tournaments?sort=desc&limit=3')
@@ -39,7 +40,7 @@ export function Landing() {
         <motion.div {...heroMotion} transition={{duration:.7,delay:.26}}>
           <p>Find your next tournament, assemble a roster, and follow every round to the final result.</p>
           <div className="hero-actions"><Link className="btn primary" to="/tournaments">Explore tournaments <ArrowUpRight size={20}/></Link>
-            <Link className="btn hero-secondary" to="/signup">Create account <ChevronRight size={17}/></Link></div>
+            <Link className="btn hero-secondary" to={signup ? '/signup' : '/login'}>{signup ? 'Create account' : 'Sign in'} <ChevronRight size={17}/></Link></div>
         </motion.div>
         <a className="hero-scroll" href="#competitions" aria-label="Scroll to featured competitions"><ArrowDown size={17}/></a>
       </div>
@@ -68,7 +69,7 @@ export function Landing() {
         [Users,'Enter with your roster','Register solo or as a team, and follow the status of your entry.'],
         [Trophy,'Follow the bracket','Check schedules, follow advancement, and see officially finalized results.'],
       ].map(([Icon,label,description]) => {const Symbol = Icon as typeof Radar; return <article key={String(label)}><Symbol size={25}/><h3>{String(label)}</h3><p>{String(description)}</p></article>})}</div>
-      <div className="join-band"><div><h2>Ready to compete?</h2><p>Set up a player profile and find a competition that fits your game.</p></div><Link className="btn primary" to="/signup">Create account <ArrowUpRight size={17}/></Link></div>
+      <div className="join-band"><div><h2>Ready to compete?</h2><p>{signup ? 'Set up a player profile and find a competition that fits your game.' : 'Use your demo account to access your competitive workspace.'}</p></div><Link className="btn primary" to={signup ? '/signup' : '/login'}>{signup ? 'Create account' : 'Sign in'} <ArrowUpRight size={17}/></Link></div>
     </section>
   </>
 }
