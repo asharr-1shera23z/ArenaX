@@ -1,6 +1,6 @@
 import hashlib
 import secrets
-from threading import Lock
+from threading import BoundedSemaphore, Lock
 from time import monotonic
 from typing import Annotated
 
@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import BaseModel, ConfigDict, EmailStr, Field, SecretStr
 
+from .cloud_config import hosted, signup_open
 from .db import DB, next_id, require, rows
 from .responses import Identity, Session
 
@@ -21,6 +22,7 @@ attempts = {}
 lock = Lock()
 bearer = HTTPBearer(auto_error=False)
 TTL = 3600
+login_workers = BoundedSemaphore(2)
 
 
 class Input(BaseModel):
@@ -48,14 +50,18 @@ def prune(mapping, now):
         del mapping[key]
 
 
-def throttle(request):
+def throttle(request, account=None):
     now = monotonic()
     address = request.client.host if request.client else "local"
     with lock:
         prune(attempts, now)
-        count, expiry = attempts.get(address, (0, now + 60))
-        require(count < 30, "Try again in one minute", 429)
-        attempts[address] = (count + 1, expiry)
+        keys = [(("address", address), 30)]
+        if account and hosted():
+            keys.append((("account", digest(account)), 8))
+        for key, limit in keys:
+            count, expiry = attempts.get(key, (0, now + 60))
+            require(count < limit, "Try again in one minute", 429)
+            attempts[key] = (count + 1, expiry)
 
 
 def issue(uid):
@@ -100,6 +106,7 @@ def role(user, *names):
 
 @router.post("/auth/signup", status_code=201)
 def signup(data: Signup, request: Request, cur: DB):
+    require(signup_open(), "Hosted sign-up is closed", 403)
     throttle(request)
     uid = next_id(cur)
     cur.execute(
@@ -128,16 +135,25 @@ def signup(data: Signup, request: Request, cur: DB):
 
 @router.post("/auth/login", response_model=Session)
 def login(data: Login, request: Request, cur: DB):
-    throttle(request)
+    email = str(data.email).lower()
+    throttle(request, email)
     record = cur.execute(
         "select user_id,password_hash,status from users where email=:mail",
-        mail=str(data.email).lower(),
+        mail=email,
     ).fetchone()
     stored = record[1] if record and record[1] else dummy
+    require(
+        login_workers.acquire(blocking=False),
+        "Login is busy. Please retry shortly.",
+        429,
+    )
     try:
-        valid = hasher.verify(stored, data.password.get_secret_value())
-    except (VerificationError, InvalidHashError):
-        valid = False
+        try:
+            valid = hasher.verify(stored, data.password.get_secret_value())
+        except (VerificationError, InvalidHashError):
+            valid = False
+    finally:
+        login_workers.release()
     require(
         valid and record and record[1] and record[2] == "ACTIVE",
         "Invalid credentials",

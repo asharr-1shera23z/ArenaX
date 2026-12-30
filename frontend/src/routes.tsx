@@ -4,6 +4,7 @@ import { Link, Navigate, NavLink, Outlet, Route, Routes, useLocation, useNavigat
 import { motion } from 'motion/react'
 import { Brand, Empty, Loading, ThemeToggle } from './ui'
 import { useSession } from './session'
+import { useApi } from './api'
 
 const Landing = lazy(() => import('./public').then(m => ({default:m.Landing})))
 const Discover = lazy(() => import('./public').then(m => ({default:m.Discover})))
@@ -28,6 +29,7 @@ const TeamDesk = lazy(() => import('./operations').then(m => ({default:m.TeamDes
 function PublicLayout() {
   const [menu,setMenu] = useState(false)
   const {session} = useSession()
+  const signup = useApi<{signup_open:boolean}>('/config').data?.signup_open
   const location = useLocation()
   const auth = ['/login','/signup'].includes(location.pathname)
   const links = [['/','Home'],['/tournaments','Tournaments'],['/teams','Teams'],['/players','Players']]
@@ -36,11 +38,11 @@ function PublicLayout() {
     <header className="navbar"><div className="container nav-inner"><Brand/>
       <nav className="nav-links" aria-label="Public navigation">{links.map(([to,label]) => <NavLink end={to === '/'} key={to} to={to}>{label}</NavLink>)}</nav>
       <div className="nav-actions"><ThemeToggle/>{session ? <Link className="btn primary nav-cta" to="/app">Workspace <ArrowUpRight size={16}/></Link> : <>
-        <Link className="plain" to="/login">Sign in</Link><Link className="btn primary nav-cta" to="/signup">Join ArenaX <ArrowUpRight size={16}/></Link></>}
+        {signup && <Link className="plain" to="/login">Sign in</Link>}<Link className="btn primary nav-cta" to={signup ? '/signup' : '/login'}>{signup ? 'Join ArenaX' : 'Sign in'} <ArrowUpRight size={16}/></Link></>}
         <button className="icon-button menu-trigger" onClick={() => setMenu(m => !m)} aria-label={menu ? 'Close navigation' : 'Open navigation'} aria-expanded={menu}>{menu ? <X size={20}/> : <Menu size={20}/>}</button>
       </div></div>
       {menu && <motion.nav className="mobile-nav" aria-label="Mobile navigation" initial={{opacity:0,y:-8}} animate={{opacity:1,y:0}}>
-        {[...links,...(session ? [['/app','Workspace']] : [['/login','Sign in'],['/signup','Join ArenaX']])].map(([to,label]) => <Link key={to} to={to} onClick={() => setMenu(false)}>{label}</Link>)}
+        {[...links,...(session ? [['/app','Workspace']] : [['/login','Sign in'],...(signup ? [['/signup','Join ArenaX']] : [])])].map(([to,label]) => <Link key={to} to={to} onClick={() => setMenu(false)}>{label}</Link>)}
       </motion.nav>}
     </header>
     <div id="page"><Outlet/></div>

@@ -1,6 +1,7 @@
 import json
 import logging
 import os
+from pathlib import Path
 from uuid import uuid4
 
 import oracledb
@@ -24,26 +25,32 @@ from . import (
     resources,
     telemetry,
 )
+from .cloud_config import hosted, signup_open, validate_atlas_runtime
 from .db import DB, lifespan
 from .responses import ErrorResponse
+from .spa import ASSET_CACHE, install_spa
 
 app = FastAPI(
     title="ArenaX",
     version="1.0.0",
     lifespan=lifespan,
+    docs_url=None if hosted() else "/docs",
+    redoc_url=None if hosted() else "/redoc",
+    openapi_url=None if hosted() else "/openapi.json",
     responses={
         n: {"model": ErrorResponse} for n in (401, 403, 404, 409, 422, 429, 500, 503)
     },
 )
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=os.getenv(
-        "ARENAX_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
-    ).split(","),
-    allow_credentials=False,
-    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allow_headers=["Authorization", "Content-Type"],
-)
+if not hosted():
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=os.getenv(
+            "ARENAX_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+        ).split(","),
+        allow_credentials=False,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Authorization", "Content-Type"],
+    )
 log = logging.getLogger("uvicorn.error")
 
 
@@ -68,6 +75,18 @@ async def identify(request: Request, call_next):
         response = error(request, 500, "INTERNAL", "Request could not be completed")
     response.headers["X-Request-ID"] = request.state.rid
     response.headers["Cache-Control"] = "no-store"
+    if response.status_code in (200, 304) and request.url.path.startswith("/assets/"):
+        response.headers["Cache-Control"] = ASSET_CACHE
+    if hosted():
+        response.headers["Strict-Transport-Security"] = "max-age=31536000"
+        response.headers["Referrer-Policy"] = "no-referrer"
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["X-Frame-Options"] = "DENY"
+        response.headers["Content-Security-Policy"] = (
+            "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+            "img-src 'self' data:; font-src 'self'; connect-src 'self'; "
+            "object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'"
+        )
     log.info(
         json.dumps(
             {
@@ -131,9 +150,31 @@ async def mongo_error(request, exc):
 
 @app.get("/api/v1/health", tags=["Service"])
 def health(request: Request, cur: DB):
-    cur.execute("select 1 from dual").fetchone()
-    request.app.state.mongo.command("ping")
+    (protocol,) = cur.execute(
+        "select sys_context('USERENV','NETWORK_PROTOCOL') from dual"
+    ).fetchone()
+    if hosted() and str(protocol).lower() != "tcps":
+        raise HTTPException(503, "Oracle secure connection unavailable")
+    if hosted():
+        try:
+            validate_atlas_runtime(request.app.state.mongo)
+        except ValueError:
+            raise HTTPException(
+                503, "MongoDB runtime configuration unavailable"
+            ) from None
+    else:
+        request.app.state.mongo.command("ping")
     return {"oracle": "up", "mongodb": "up"}
+
+
+@app.get("/healthz", include_in_schema=False)
+def liveness():
+    return {"status": "up"}
+
+
+@app.get("/api/v1/config", tags=["Service"])
+def config():
+    return {"signup_open": signup_open()}
 
 
 app.include_router(auth.router, prefix="/api/v1")
@@ -150,3 +191,6 @@ for module in (
     telemetry,
 ):
     app.include_router(module.router, prefix="/api/v1")
+
+if static_dir := os.getenv("ARENAX_STATIC_DIR"):
+    install_spa(app, Path(static_dir))

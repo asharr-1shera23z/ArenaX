@@ -9,6 +9,7 @@ from pydantic import AwareDatetime
 from database.migration import migrate
 
 from .auth import User, role
+from .cloud_config import hosted, snapshot_pin
 from .db import DB, ROOT, one, require, rows
 from .queries import mongo_result
 
@@ -173,10 +174,11 @@ def latest():
 @router.get("/reports/integration-status")
 def integration_status(user: User, request: Request):
     role(user, "ADMIN")
-    previous = latest()
-    if previous is None:
+    previous = None if hosted() else latest()
+    if not hosted() and previous is None:
         return {"state": "UNVERIFIED", "version": None}
-    version = previous["version"]
+    version = snapshot_pin() if hosted() else previous["version"]
+    last_verified = previous["completed_utc"] if previous else None
     with request.app.state.pool.acquire() as conn, conn.cursor() as cur:
         try:
             current = migrate.sync(
@@ -186,12 +188,12 @@ def integration_status(user: User, request: Request):
             return {
                 "state": "STALE_OR_DRIFTED",
                 "version": version,
-                "last_verified": previous["completed_utc"],
+                "last_verified": last_verified,
             }
     return {
         "state": "VERIFIED",
         "version": version,
-        "last_verified": previous["completed_utc"],
+        "last_verified": last_verified or datetime.now(UTC).isoformat(),
         "comparisons": [
             {"name": c["label"], "matched": c["match"], "rows": len(c["oracle"])}
             for c in current["comparisons"]
@@ -207,7 +209,7 @@ def synchronize(user: User, request: Request):
         directory = (
             ROOT / "evidence" / datetime.now(UTC).strftime("joint-%Y%m%dT%H%M%S%fZ")
         )
-        directory.mkdir()
+        directory.mkdir(parents=True)
         with request.app.state.pool.acquire() as conn:
             try:
                 migrate.joint(
@@ -221,7 +223,9 @@ def synchronize(user: User, request: Request):
                 require(False, "Snapshot verification failed", 409)
         report = json.loads((directory / "verify.json").read_text())
         return {
-            "state": "VERIFIED",
+            "state": "PENDING_PUBLICATION"
+            if hosted() and report["version"] != snapshot_pin()
+            else "VERIFIED",
             "version": report["version"],
             "verified_at": report["completed_utc"],
         }

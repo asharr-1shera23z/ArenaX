@@ -11,27 +11,45 @@ from dotenv import load_dotenv
 from fastapi import Depends, HTTPException, Request
 from pymongo import MongoClient
 
+from .cloud_config import hosted, validate_hosted
+
 ROOT = Path(__file__).resolve().parents[1]
 load_dotenv(ROOT / ".env", interpolate=False)
 
 
 @asynccontextmanager
 async def lifespan(app):
-    client = MongoClient(
-        os.environ["MONGODB_URI"], tz_aware=True, serverSelectionTimeoutMS=4000
-    )
+    if hosted():
+        validate_hosted()
+    mongo_options = {"tls": True, "connect": False} if hosted() else {}
     try:
-        pool = oracledb.create_pool(
-            user=os.environ["ORACLE_USER"],
-            password=os.environ["ORACLE_PASSWORD"],
-            dsn=os.environ["ORACLE_DSN"],
-            min=0,
-            max=5,
-            increment=1,
-            getmode=oracledb.POOL_GETMODE_TIMEDWAIT,
-            wait_timeout=8000,
-            tcp_connect_timeout=10,
+        client = MongoClient(
+            os.environ["MONGODB_URI"],
+            tz_aware=True,
+            serverSelectionTimeoutMS=5000,
+            **mongo_options,
         )
+    except Exception:
+        if hosted():
+            raise RuntimeError("MongoDB client initialization failed") from None
+        raise
+    try:
+        try:
+            pool = oracledb.create_pool(
+                user=os.environ["ORACLE_USER"],
+                password=os.environ["ORACLE_PASSWORD"],
+                dsn=os.environ["ORACLE_DSN"],
+                min=0,
+                max=5,
+                increment=1,
+                getmode=oracledb.POOL_GETMODE_TIMEDWAIT,
+                wait_timeout=8000,
+                tcp_connect_timeout=10,
+            )
+        except oracledb.Error:
+            if hosted():
+                raise RuntimeError("Oracle pool initialization failed") from None
+            raise
         app.state.mongo = client[os.environ["MONGODB_DATABASE"]]
         app.state.pool = pool
         try:
