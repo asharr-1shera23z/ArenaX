@@ -1,5 +1,7 @@
 # ArenaX web architecture and frontend routes
 
+For the page-by-page walkthrough and role entry points, see [Explore ArenaX](website-navigation.md).
+
 Vite serves React and TypeScript. React Router separates public and signed-in screens and loads the application desks on demand. TanStack Query attaches AbortSignal to reads, caches by public/private scope, and refreshes affected screens after a successful action. TanStack Table handles table sorting. Recharts renders real aggregations with semantic chart colors. Motion handles page and reveal transitions. Native dialogs provide keyboard focus handling. Theme selection is applied before React starts and persisted locally.
 
 The `/api/v1` proxy serves the existing FastAPI application. Bearer tokens live in memory, are cleared after a 401 or sign-out, and are never embedded in URLs. Backend role and ownership checks enforce permissions. Oracle remains authoritative for official state and ledger records. MongoDB serves telemetry, evidence metadata and versioned projections. Financial values received in paisa are formatted as PKR for presentation.
