@@ -22,7 +22,7 @@ The `/api/v1` proxy serves the existing FastAPI application. Bearer tokens live 
 
 ## Application boundaries
 
-- Automatic bracket generation and settlement use the existing single-elimination workflow. Existing league tournaments can be discovered and inspected. Automated round-robin and league settlement require separate Oracle design work.
+- Event Studio generates single-elimination brackets or round-robin league fixtures. League rounds and provisional or official standings are available on the public event screen. League prize payouts follow the existing finance workflow. See the [league rules and verification](technical-finalization.md).
 - The integrity desk accepts metadata for a file already held privately. Binary transfer requires an authorized storage service.
 - Public information excludes private ledgers, addresses and underlying evidence files. The product records payments and payouts. External payment processing is outside the project scope.
 - Keep the disposable Oracle restoration, committed last-slot race, two-reader roles, true pre/post-index DDL evidence, second-computer recovery and original normalization source artifacts pending.

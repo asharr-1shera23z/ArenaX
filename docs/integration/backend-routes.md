@@ -88,6 +88,7 @@ Request bodies, parameters and typed examples are described in the [frontend han
 | `POST /api/v1/tournaments/{event}/registrations/{rid}/confirm` | Confirm |
 | `POST /api/v1/tournaments/{event}/registrations/{rid}/withdraw` | Withdraw |
 | `POST /api/v1/tournaments/{event}/seed` | Seed |
+| `POST /api/v1/tournaments/{event}/settle` | Retry league settlement |
 | `GET /api/v1/tournaments/{event}/bracket` | Bracket |
 | `GET /api/v1/tournaments/{event}/prizes` | Published prize allocations |
 | `GET /api/v1/tournaments/{event}/leaderboard` | Standings |

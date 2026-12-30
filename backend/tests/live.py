@@ -11,6 +11,32 @@ from backend.main import app
 
 
 @contextmanager
+def isolated_mongo():
+    """Clone collection options into a new local MongoDB test database."""
+    original = app.state.mongo
+    if original.client.address[0] not in ("localhost", "127.0.0.1", "::1"):
+        raise RuntimeError("An isolated local MongoDB test server is required")
+    name = "arenax_api_test_" + secrets.token_hex(12)
+    if name in original.client.list_database_names():
+        raise RuntimeError("Test database name already exists")
+    target = original.client[name]
+    try:
+        for collection in original.list_collections():
+            key = collection["name"]
+            target.create_collection(key, **collection["options"])
+            for index, options in original[key].index_information().items():
+                if index != "_id_":
+                    target[key].create_index(
+                        options["key"], name=index, unique=options.get("unique", False)
+                    )
+        app.state.mongo = target
+        yield original, target
+    finally:
+        app.state.mongo = original
+        original.client.drop_database(name)
+
+
+@contextmanager
 def harness():
     with (
         TestClient(app, raise_server_exceptions=False) as client,

@@ -84,7 +84,16 @@ Verified both stores using the merged implementation at `bc2042b`. The five Mong
 - Verified the four-slot browser scenario from signup and tournament publication through solo registration and receipt confirmation. The public page showed one of four slots confirmed and finance showed PKR 1,000 gross.
 - The [web runbook](frontend/README.md) includes startup and demo commands. The [route and architecture guide](docs/integration/application-web.md) maps the application to its API boundaries. Keep screenshots under ignored `evidence/frontend/`.
 
+## Technical finalization
+
+- Added owner-controlled round-robin generation and settlement using the existing Oracle schema. Confirmed rosters are frozen. The last verified match triggers settlement for a generated league. Existing payout procedures handle allocated prizes, and repeated requests reuse the recorded result.
+- Live Oracle API and Edge browser tests verified the league workflow with rollback-only fixtures. Browser coverage included two team registrations, frozen rosters, match check-ins, independent result verification, a decided dispute, standings, payout, finance, MongoDB analytics and synchronization to a disposable local database. The separate solo browser workflow again confirmed one of four places and PKR 1,000 gross.
+- Rechecked all 4,194 original Oracle records, six approved demo rows and 447 MongoDB documents. All 35 Oracle tables, 280 validated constraints, 67 indexes, eight triggers and six views were present, with no invalid objects. Local and Atlas each matched five validators and 13 indexes. All three cross-database comparisons matched. The 4,200-row private Oracle export matched its source.
+- All 60 Query Center retrievals passed against the existing Oracle and MongoDB databases. Frontend lint, TypeScript and production build passed. The [technical handoff](docs/integration/technical-finalization.md) records individual tests, evidence and the commands for completing outstanding checks.
+- Reran the Oracle rollback, single-elimination lifecycle, placement and winner-slot scripts. All passed. The covering `AX_CAPACITY` plan again had estimated cost 1 versus 3 with the index excluded by a hint. The latest storage allocation was 6.438 MiB of 10 MiB.
+- Local `main` was synchronized at `c2df99d`, the base of `feature/technical-finalization`. The deployed health endpoint reported both databases up. Cloud PR #8 remained open with its Docker check queued, so the merge and Render branch switch await a successful check.
+
 ## Pending
 
 - Ashar collects two-reader role evidence in a DBA-enabled environment and runs the Oracle restore and committed event 56 last-slot race on a disposable copy. Capture the true before/after index plans during that restore and retain the original pre-index evidence if available. Optional materialized views require privileges.
-- Both collect the original normalization source artifacts, retain instructor guidance, verify recovery on a second machine and assemble the final report evidence. Automated round-robin scheduling, league settlement and binary evidence transfer remain future work. See [compliance](docs/requirements/compliance.md) and [traceability](docs/requirements/traceability.md).
+- Obtain Zarak's private MongoDB evidence, collect the original normalization source artifacts, retain instructor guidance and verify recovery on a second machine. Binary evidence transfer remains pending. See [compliance](docs/requirements/compliance.md) and [traceability](docs/requirements/traceability.md).

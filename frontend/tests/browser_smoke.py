@@ -71,7 +71,7 @@ def public(page):
 
 
 @contextmanager
-def isolated_http(roles=("ADMIN","PLAYER","ORGANISER","REFEREE"), *, newest=False):
+def isolated_http(roles=("ADMIN","PLAYER","ORGANISER","REFEREE"), *, newest=False, identities=None):
     with TestClient(app, raise_server_exceptions=False) as client, app.state.pool.acquire() as conn:
         cur = conn.cursor()
         cur.execute("alter session set time_zone='+00:00'")
@@ -95,9 +95,13 @@ def isolated_http(roles=("ADMIN","PLAYER","ORGANISER","REFEREE"), *, newest=Fals
                 uid,email = cur.execute(f"""select u.user_id,u.email from users u join user_roles ur
                     on ur.user_id=u.user_id join roles r on r.role_id=ur.role_id where r.role_name=:r
                     order by u.user_id {direction} fetch first 1 row only""", r=role).fetchone()
+                accounts[role] = (uid, email)
+            for label, uid in (identities or {}).items():
+                email, = cur.execute("select email from users where user_id=:u",u=uid).fetchone()
+                accounts[label] = (uid,email)
+            for uid in {value[0] for value in accounts.values()}:
                 cur.execute("update users set password_hash=:h where user_id=:u",h=hashed,u=uid)
-                accounts[role] = email,password
-            yield client, accounts
+            yield client, {label:(email,password) for label,(_,email) in accounts.items()}, cur
         finally:
             app.dependency_overrides.pop(transaction,None)
             conn.rollback()
@@ -124,7 +128,7 @@ def login(page, account):
 
 
 def secure(page):
-    with isolated_http() as (client, accounts):
+    with isolated_http() as (client, accounts, _):
         def click_link(label):
             page.get_by_role("navigation").get_by_role("link", name=label, exact=True).click()
 
@@ -204,7 +208,7 @@ def secure(page):
 
 
 def entry_and_receipt(page):
-    with isolated_http(("ORGANISER",), newest=True) as (client,accounts):
+    with isolated_http(("ORGANISER",), newest=True) as (client,accounts,_):
         forward_api(page,client)
         login(page,accounts["ORGANISER"])
         page.get_by_role("link",name="Event studio",exact=True).click()

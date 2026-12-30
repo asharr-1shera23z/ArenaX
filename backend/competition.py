@@ -3,6 +3,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Request
 from pydantic import Field
 
+from . import league
 from .auth import Input, User, role
 from .db import DB, audit, next_id, one, require, rows
 from .resources import Positive
@@ -49,7 +50,7 @@ def own(cur, event, user):
 def public_event(cur, event):
     return one(
         cur,
-        "select status from tournaments where tournament_id=:e and status<>'DRAFT'",
+        "select status,format from tournaments where tournament_id=:e and status<>'DRAFT'",
         e=event,
     )
 
@@ -156,7 +157,8 @@ def registrations(event: int, user: User, cur: DB):
         "items": rows(
             cur,
             """select r.registration_id,r.competitor_id,r.status,r.fee_snapshot*100 fee_paisa,
-        r.placement from registrations r join tournaments t on t.tournament_id=r.tournament_id
+        r.placement,(select count(*) from registered_roster rr where rr.registration_id=r.registration_id) roster_count
+        from registrations r join tournaments t on t.tournament_id=r.tournament_id
         join competitors c on c.competitor_id=r.competitor_id where t.tournament_id=:e and
         (t.organiser_id=:u or c.player_id=:u or exists(select 1 from registered_roster p where
          p.registration_id=r.registration_id and p.player_id=:u) or exists(select 1 from roster_memberships rm
@@ -229,8 +231,12 @@ def withdraw(event: int, rid: int, user: User, cur: DB, request: Request):
 
 
 @router.post("/tournaments/{event}/seed")
-def seed(event: int, user: User, cur: DB):
-    cur.callproc("arena.lock_and_seed", [event, role(user, "ORGANISER")])
+def seed(event: int, user: User, cur: DB, request: Request):
+    uid = role(user, "ORGANISER")
+    target = league.tournament(cur, event, uid)
+    if target["format"] == "LEAGUE":
+        return league.seed(cur, target, uid, request.state.rid)
+    cur.callproc("arena.lock_and_seed", [event, uid])
     return {"status": "IN_PROGRESS"}
 
 
@@ -280,7 +286,14 @@ def public_prizes(event: int, cur: DB):
 
 @router.get("/tournaments/{event}/leaderboard")
 def standings(event: int, cur: DB):
-    public_event(cur, event)
+    target = public_event(cur, event)
+    if target["format"] == "LEAGUE":
+        ranking, complete = league.standings(cur, event)
+        official = target["status"] in ("COMPLETED", "SETTLED")
+        if not official or (
+            complete and all(entry["placement"] == entry["rank"] for entry in ranking)
+        ):
+            return {"items": ranking, "complete": complete, "official": official}
     return {
         "items": rows(
             cur,
@@ -311,8 +324,12 @@ def match_detail(mid: int, cur: DB):
 
 @router.put("/matches/{mid}/referees/{referee}")
 def assign(mid: int, referee: int, user: User, cur: DB):
+    uid = role(user, "ORGANISER")
+    event = league.event_for_match(cur, mid)
+    if event is not None:
+        league.tournament(cur, event, uid)
     m = match(cur, mid)
-    require(m["organiser_id"] == role(user, "ORGANISER"))
+    require(m["organiser_id"] == uid)
     require(m["status"] in ("SCHEDULED", "CHECKED_IN"), "Assignment locked", 409)
     require(
         not cur.execute(
@@ -324,6 +341,9 @@ def assign(mid: int, referee: int, user: User, cur: DB):
         "Participant conflict",
         409,
     )
+    if event is not None:
+        one(cur, "select user_id from referees where user_id=:r for update", r=referee)
+        league.check_referee(cur, mid, referee)
     cur.execute(
         """insert into referee_assignments select :m,f.user_id,systimestamp from referees f join users u on u.user_id=f.user_id
         where f.user_id=:r and u.status='ACTIVE' and not exists(select 1 from referee_assignments where match_id=:m and referee_id=:r)""",
@@ -485,6 +505,30 @@ def choose_reviewer(case_id: int, referee: int, user: User, cur: DB, request: Re
 
 
 @router.post("/matches/{mid}/finalize")
-def finalize(mid: int, user: User, cur: DB):
-    cur.callproc("arena.finalize_match", [mid, role(user, "ORGANISER")])
+def finalize(mid: int, user: User, cur: DB, request: Request):
+    uid = role(user, "ORGANISER")
+    event = league.event_for_match(cur, mid)
+    if event is not None:
+        target = league.tournament(cur, event, uid)
+    cur.callproc("arena.finalize_match", [mid, uid])
+    if event is not None:
+        status = target["status"]
+        if league.generated(cur, event):
+            status = league.settle(cur, target, uid, request.state.rid, automatic=True)
+        return {
+            "status": "FINALIZED",
+            "tournament_status": status,
+        }
     return {"status": "FINALIZED"}
+
+
+@router.post("/tournaments/{event}/settle")
+def settle(event: int, user: User, cur: DB, request: Request):
+    uid = role(user, "ORGANISER")
+    target = league.tournament(cur, event, uid)
+    require(
+        target["format"] == "LEAGUE",
+        "Only league events use this settlement action",
+        409,
+    )
+    return {"status": league.settle(cur, target, uid, request.state.rid)}

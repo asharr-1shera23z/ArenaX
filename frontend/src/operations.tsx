@@ -32,7 +32,9 @@ export function Entries() {
     <div className="metric-grid">{[['Capacity',t.capacity],['Confirmed',t.confirmed_count],['Entry fee',money(t.fee_paisa)],['Format',pretty(t.format)]].map(([label,value])=><div className="metric" key={label}><span>{label}</span><strong>{value}</strong></div>)}</div>
     <section className="panel panel-pad"><h2>Tournament controls</h2><div className="actions">
       {t.status==='DRAFT'&&<Action className="btn primary" spec={{title:'Publish tournament',path:base+'/publish',note:'Open registration for this tournament.'}}/>}
-      {t.status==='OPEN'&&t.format==='SINGLE_ELIM'&&<Action spec={{title:'Seed bracket',path:base+'/seed',note:'The registration deadline must have passed and at least two entries must be confirmed.'}}/>}
+      {t.status==='OPEN'&&<Action spec={{title:t.format==='LEAGUE'?'Generate league fixtures':'Seed bracket',path:base+'/seed',note:'The registration deadline must have passed and at least two entries must be confirmed.'}}/>}
+      {t.status==='IN_PROGRESS'&&t.format==='LEAGUE'&&!!bracket.data?.matches.length&&bracket.data.matches.every(m=>m.status==='FINALIZED')&&
+        <Action spec={{title:'Settle league standings',path:base+'/settle',note:'Publish final placements after every fixture and dispute has been resolved.'}}/>}
       {['DRAFT','OPEN'].includes(t.status)&&<Action className="btn danger" spec={{title:'Cancel tournament',path:base+'/cancel',note:'Cancellation is available before competition begins when the ledger has no outstanding receipts.'}}/>}
       <ArrowLink to={`/app/finance/${id}`}>Finance</ArrowLink>{t.status!=='DRAFT'&&<ArrowLink to={base}>Published event</ArrowLink>}
     </div></section>

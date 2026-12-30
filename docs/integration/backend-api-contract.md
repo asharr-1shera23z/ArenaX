@@ -28,7 +28,7 @@ Additional desk tests verified invitations, role changes, account disabling, rol
 
 ## Scope and dependencies
 
-- Tournament write lifecycle uses the existing single-elimination package. Existing league records remain readable. Generating a round robin, automatic league standings and league settlement need separate database rule design and approval.
+- Single-elimination uses the existing ARENA package. League scheduling and final standings use the same Oracle tables and caller-owned transactions. Referee review, finalization and payouts continue to use the existing package. See the [league contract and verification](technical-finalization.md).
 - Evidence API records and reads metadata. File upload, storage credentials and file streaming need a private object-storage integration. ArenaX records receipts, refunds and payouts. It does not transfer money.
 - Organizer cancellation applies before bracket start and requires an empty outstanding ledger. Paid-event cancellation and associated refund policy need a separate workflow. Ordinary scheduling and results are independent of cancellation.
 - Development uses loopback, one server process, in-memory sessions and local throttling. A hosted deployment would need HTTPS, persistent shared session/rate limits, a deployment secret strategy and a scoped DB principal appropriate for that environment.

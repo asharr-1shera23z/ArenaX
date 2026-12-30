@@ -5,8 +5,7 @@ from datetime import UTC, datetime, timedelta
 from unittest.mock import patch
 
 from backend import reports
-from backend.main import app
-from backend.tests.live import harness
+from backend.tests.live import harness, isolated_mongo
 
 
 def desks():
@@ -110,24 +109,10 @@ def desks():
             "LAN ticket capacity, sponsorship ownership, approval and withdrawal passed.",
             flush=True,
         )
-        # Isolate Mongo writes with a uniquely named local database and copy its real validator definitions.
-        original = app.state.mongo
-        assert original.client.address[0] in ("localhost", "127.0.0.1", "::1")
-        isolated_name = "arenax_api_test_" + secrets.token_hex(12)
-        assert isolated_name not in original.client.list_database_names()
-        tmp = original.client[isolated_name]
         import tempfile
         from pathlib import Path
 
-        try:
-            for c in original.list_collections():
-                tmp.create_collection(c["name"], **c["options"])
-                for index, props in original[c["name"]].index_information().items():
-                    if index != "_id_":
-                        tmp[c["name"]].create_index(
-                            props["key"], name=index, unique=props.get("unique", False)
-                        )
-            app.state.mongo = tmp
+        with isolated_mongo() as (original, tmp):
             with (
                 tempfile.TemporaryDirectory() as folder,
                 patch.object(reports, "ROOT", Path(folder)),
@@ -173,9 +158,6 @@ def desks():
             assert (
                 "file_ref" not in get(f"/disputes/{case}/evidence", token)["items"][0]
             )
-        finally:
-            app.state.mongo = original
-            original.client.drop_database(isolated_name)
         print(
             "Isolated MongoDB sync, drift, telemetry and case evidence passed.",
             flush=True,
