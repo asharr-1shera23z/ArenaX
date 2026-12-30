@@ -2,6 +2,8 @@
 
 Ashar owns all Oracle objects, upgrades, evidence and SQL Q01–Q48. The existing schema has passed verification and rollback tests. Zarak uses this source for the joint MongoDB migration.
 
+See [Oracle finalization](../../docs/oracle/ORACLE_FINALIZATION.md) for recorded live evidence, private backup and restoration, the disposable last-slot race and two-reader roles.
+
 ## Checks for the installed schema
 
 Run from the repository root in PowerShell. Keep each run separate. Stop on a failed command. Placement, slot, integrity and lifecycle checks assume the fresh fixture state. Test transactions roll back their rows. Sequence values advance.

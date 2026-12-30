@@ -1,5 +1,7 @@
 # ArenaX 1.0 · store boundaries
 
+Ashar's verified FreeSQL seed is the Oracle source. Agree on a stable snapshot window with Ashar before migration. The [Oracle handoff](../../HANDOFF_ASHAR.md) and [backend API plan](backend-api-contract.md) define the next integration gates.
+
 Oracle owns every identity, official placement, confirmation, ledger and result. Store NUMBER(10) IDs as BSON int32 or int64, no ObjectId substitution. Dates use UTC. Application-generated references must be unique. Seed IDs are below 1,000,000. Use ax_id.NEXTVAL thereafter. Only approved integer PKR paisa crosses the money boundary (sum confirmed payments including historical receipts, before refunds). No floats, evidence binaries or password hashes in snapshots.
 
 | Collection | Ownership and embedding | Reference and read pattern |
