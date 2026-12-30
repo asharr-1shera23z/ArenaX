@@ -1,4 +1,7 @@
-"""python database/migration/migrate.py sync | verify [previous-version]"""
+"""Run sync, verify, or a joint read-only Oracle comparison session."""
+import argparse
+from datetime import datetime, timezone
+from time import perf_counter
 import hashlib,json,sys,logging
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'scripts'))
@@ -40,39 +43,123 @@ def pipelines(version):
          {'$sort':{'_id':1}},{'$project':{'_id':0,'k':'$_id','v':1}}]
         for cond,value in [(confirmed,1),({'version':version,'gross_paisa':{'$gt':0}},'$gross_paisa')]]]
 
-def sync(cur,db,write,expected=None):
+def check_fixture_links(cur, db):
+    """Cross-check only ArenaX demo records. Live uploads have separate access policies."""
+    lineups = {}
+    for match_id, player_id in cur.execute("""
+        SELECT p.match_id, rr.player_id
+        FROM match_participants p
+        JOIN registered_roster rr ON rr.registration_id=p.registration_id
+    """):
+        lineups.setdefault(match_id, set()).add(player_id)
+    games = set(cur.execute("""
+        SELECT r.match_id, h.game_no, r.revision_no, g.name
+        FROM game_history h JOIN match_results r ON r.result_id=h.result_id
+        JOIN matches m ON m.match_id=r.match_id JOIN stages s ON s.stage_id=m.stage_id
+        JOIN tournaments t ON t.tournament_id=s.tournament_id
+        JOIN game_titles g ON g.title_id=t.title_id
+    """))
+    cases = set(cur.execute("SELECT dispute_id, raised_by FROM disputes"))
+    for number in range(1, 55):
+        game = db.match_telemetry.find_one({"_id": f"game-{number}"})
+        case = db.dispute_evidence.find_one({"_id": f"case-{number}"})
+        activity = db.player_activity.find_one({"_id": f"activity-{number}"})
+        if not all((game, case, activity)):
+            raise ValueError(f"Missing Mongo fixture group {number}")
+        match_id = game["match_id"]
+        key = (match_id, game["game_no"], game["result_revision"], game["title"])
+        players = [p["player_id"] for p in game["players"]]
+        if key not in games or set(players) != lineups.get(match_id) or len(players) != len(set(players)):
+            raise ValueError(f"Game or lineup mismatch for match {match_id}")
+        if (case["dispute_id"], case["uploader_id"]) not in cases:
+            raise ValueError(f"Unexpected dispute or uploader for case {number}")
+        if activity["metadata"]["match_id"] != match_id or activity["player_id"] not in players:
+            raise ValueError(f"Activity mismatch for match {match_id}")
+
+
+def sync(cur,db,write,expected=None,*,baseline=False):
+    started = perf_counter()
     cur.execute("SET TRANSACTION READ ONLY")
     version,events,entries=extract(cur)
     print(version)
     if expected and version!=expected: raise ValueError("Oracle changed since sync")
+    if baseline:
+        if (len(events),len(entries)) != (56,229):
+            raise ValueError("Source differs from Ashar's approved 56/229 baseline")
+        check_fixture_links(cur, db)
+    report = {"version":version, "collections":{}, "comparisons":[]}
     for name,rows,key in [('tournament_snapshots',events,'tournament_id'),('registration_snapshots',entries,'registration_id')]:
         col=db[name]
         if not any(i.get('unique') and list(dict(i['key']))==['version',key] for i in col.index_information().values()):
             raise RuntimeError('Run Mongo setup first')
         docs=[dict(row,version=version) for row in rows]
+        metrics = {"documents":len(docs)}
         if write and docs:
             result=col.bulk_write([UpdateOne({'version':version,key:d[key]},{'$setOnInsert':d},upsert=True) for d in docs])
             logging.info('%s %s inserted=%d existing=%d',version,name,result.upserted_count,result.matched_count)
+            metrics.update(inserted=result.upserted_count, existing=result.matched_count)
         actual=list(col.find({'version':version},{'_id':0}).sort(key,1))
         if actual!=docs:
             different={d[key] for d in actual+docs if d not in actual or d not in docs}
             raise ValueError(f"{name} drift IDs {sorted(different)}")
+        metrics["exact_match"] = True
+        report["collections"][name] = metrics
+        print(name, metrics)
     ok=True
     for (label,sql),pipe in zip(MATCHES,pipelines(version)):
+        before = perf_counter()
         left=[tuple(row) for row in cur.execute(sql)]
+        oracle_ms = (perf_counter() - before) * 1000
+        before = perf_counter()
         right=[(x['k'],x['v']) for x in db.registration_snapshots.aggregate(pipe)]
+        mongo_ms = (perf_counter() - before) * 1000
+        report["comparisons"].append(dict(label=label,sql=sql,pipeline=pipe,oracle=left,mongodb=right,
+                                           oracle_ms=oracle_ms,mongodb_ms=mongo_ms,match=left==right))
         print(label,'Oracle',left,'MongoDB',right,'MATCH',left==right)
         ok &= left==right
     if not ok: raise RuntimeError('Comparison failed')
     logging.info('%s verified',version)
+    report["elapsed_seconds"] = perf_counter() - started
+    return report
+
+
+def joint(conn, db, directory):
+    """Use independent read transactions to detect changes between passes."""
+    version = None
+    for phase in ("initial", "retry", "verify"):
+        with conn.cursor() as cursor:
+            try:
+                report = sync(cursor, db, phase != "verify", version, baseline=True)
+            finally:
+                conn.rollback()
+        version = report["version"]
+        report.update(phase=phase, oracle_server=conn.version, mongo_server=db.client.server_info()["version"],
+                      database=db.name, completed_utc=datetime.now(timezone.utc).isoformat())
+        (directory / f"{phase}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+        if phase == "retry" and any(item["inserted"] for item in report["collections"].values()):
+            raise RuntimeError("Retry inserted documents. Check concurrent writes or deleted snapshots.")
+    print("Joint verification passed", version)
+
 
 if __name__=='__main__':
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=["sync","verify","joint"])
+    parser.add_argument("version", nargs="?")
+    args = parser.parse_args()
+    if args.mode == "joint" and args.version:
+        parser.error("joint pins the first extraction automatically")
+    (ROOT / "evidence").mkdir(exist_ok=True)
     logging.basicConfig(filename=ROOT/'evidence/migration.log',level=logging.INFO,format='%(asctime)s %(message)s')
-    if sys.argv[1:] == [] or sys.argv[1] not in ('sync','verify'): raise SystemExit(__doc__)
     try:
         db=mongo()
         with db.client,oracle() as conn:
-            sync(conn.cursor(),db,sys.argv[1]=='sync',next(iter(sys.argv[2:]),None))
+            if args.mode == "joint":
+                directory = ROOT / "evidence" / datetime.now(timezone.utc).strftime("joint-%Y%m%dT%H%M%S%fZ")
+                directory.mkdir()
+                print(directory)
+                joint(conn, db, directory)
+            else:
+                sync(conn.cursor(),db,args.mode=='sync',args.version)
     except BaseException as exc:
         logging.error('Failed %s',type(exc).__name__)
         raise

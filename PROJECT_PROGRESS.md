@@ -41,8 +41,23 @@ Ashar completed the placement migration, atomic seed and installation of the ARE
 - Earlier isolated MongoDB Community 8.0.12 checks covered five validators, repeated seeds, draft CRUD, invalid writes, index explain and Q49–Q60. Snapshot retry and drift checks used translated fixture input.
 - Keep live evidence under ignored `evidence/`. See [Oracle setup](database/oracle/ORACLE_SETUP.md) for repeat commands and [the integration contract](docs/integration/contract.md) for comparison semantics.
 
+## Zarak's local MongoDB verification
+
+Branch `feature/zarak-mongodb` started from PR #2 (68fadb3). On Zarak's machine MongoDB Community 9.0.9 served `arenax_dev` on localhost using D:\MongoDB\data. Compass 1.55.0 launched from D: and the server recorded Compass connections. PyMongo 4.20.3 ping succeeded.
+
+| Check | Executed locally |
+| --- | --- |
+| Setup | mongosh 2.14.4 created five validated collections and 13 indexes including five default indexes. Telemetry, dispute evidence and activity each contain 54 synthetic documents. Both snapshot collections are empty. Repeat seed matched 54 rows per populated collection and inserted zero. |
+| Integrity | Draft CRUD passed. All five collections rejected missing required fields. Invalid player update returned 121 and duplicate ID returned 11000. |
+| Retrieval | Q49–Q54 returned 1, 6, 10, 1, 3 and 10 rows. Q55–Q60 returned 90, 90, 90, 3, 18 and 54 groups. Independent recomputation matched all six aggregates. Raw rows, parameters and client timings are private. |
+| Explain | For player 1, forced index and natural scans each returned six documents. The index examined six keys and six documents. The collection scan examined 54 documents. |
+| Recovery | Database Tools 100.20.1 restored 162 documents with zero failures to a new local database. All five collections matched on documents, indexes and options. This backup predates live synchronization. |
+| Migration rehearsal | A separate local MongoDB instance and SQLite-translated fixture passed the joint runner, including version pinning, retry, three comparisons and deliberate drift detection. Live comparisons are pending. |
+
+See [MongoDB setup](database/mongodb/MONGODB_SETUP.md) for reproduction and evidence locations.
+
 ## Pending
 
 - Ashar records SQL interpretations, compares the original before-plan capture with the saved after-plan, and arranges two-role evidence. Optional materialized views require privileges. Run the committed event 56 demo and actual last-slot race on a disposable copy.
-- Zarak runs the MongoDB suite in the designated environment and leads versioned sync, repeat sync and three real Oracle-to-MongoDB comparisons with Ashar.
+- Zarak leads the joint session on Ashar's machine using the existing private FreeSQL connection. Verify both 56/229 snapshot counts, zero retry inserts, exact documents and three matching live result sets.
 - Both collect the two source artifacts, confirm instructor guidance, review the contract and test backup/restore. Application work follows database acceptance. See [compliance](docs/requirements/compliance.md) and [traceability](docs/requirements/traceability.md) for remaining requirements.
