@@ -77,11 +77,11 @@ def check_fixture_links(cur, db):
             raise ValueError(f"Activity mismatch for match {match_id}")
 
 
-def sync(cur,db,write,expected=None,*,baseline=False):
+def sync(cur,db,write,expected=None,*,baseline=False,emit=print):
     started = perf_counter()
     cur.execute("SET TRANSACTION READ ONLY")
     version,events,entries=extract(cur)
-    print(version)
+    emit(version)
     if expected and version!=expected: raise ValueError("Oracle changed since sync")
     if baseline:
         if (len(events),len(entries)) != (56,229):
@@ -104,7 +104,7 @@ def sync(cur,db,write,expected=None,*,baseline=False):
             raise ValueError(f"{name} drift IDs {sorted(different)}")
         metrics["exact_match"] = True
         report["collections"][name] = metrics
-        print(name, metrics)
+        emit(name, metrics)
     ok=True
     for (label,sql),pipe in zip(MATCHES,pipelines(version)):
         before = perf_counter()
@@ -115,7 +115,7 @@ def sync(cur,db,write,expected=None,*,baseline=False):
         mongo_ms = (perf_counter() - before) * 1000
         report["comparisons"].append(dict(label=label,sql=sql,pipeline=pipe,oracle=left,mongodb=right,
                                            oracle_ms=oracle_ms,mongodb_ms=mongo_ms,match=left==right))
-        print(label,'Oracle',left,'MongoDB',right,'MATCH',left==right)
+        emit(label,'Oracle',left,'MongoDB',right,'MATCH',left==right)
         ok &= left==right
     if not ok: raise RuntimeError('Comparison failed')
     logging.info('%s verified',version)
@@ -123,22 +123,24 @@ def sync(cur,db,write,expected=None,*,baseline=False):
     return report
 
 
-def joint(conn, db, directory):
+def joint(conn, db, directory, *, baseline=True, emit=print):
     """Use independent read transactions to detect changes between passes."""
     version = None
     for phase in ("initial", "retry", "verify"):
         with conn.cursor() as cursor:
             try:
-                report = sync(cursor, db, phase != "verify", version, baseline=True)
+                report = sync(cursor, db, phase != "verify", version, baseline=baseline, emit=emit)
             finally:
                 conn.rollback()
         version = report["version"]
         report.update(phase=phase, oracle_server=conn.version, mongo_server=db.client.server_info()["version"],
                       database=db.name, completed_utc=datetime.now(timezone.utc).isoformat())
-        (directory / f"{phase}.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
         if phase == "retry" and any(item["inserted"] for item in report["collections"].values()):
             raise RuntimeError("Retry inserted documents. Check concurrent writes or deleted snapshots.")
-    print("Joint verification passed", version)
+        temporary = directory / f"{phase}.tmp"
+        temporary.write_text(json.dumps(report, indent=2), encoding="utf-8")
+        temporary.replace(directory / f"{phase}.json")
+    emit("Joint verification passed", version)
 
 
 if __name__=='__main__':
