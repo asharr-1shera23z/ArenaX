@@ -4,6 +4,8 @@ Use the repository root in PowerShell. Ashar owns Oracle and Q01–Q48. Zarak ow
 
 ## Local Python setup
 
+Ashar's integration PC has both connections configured. The [live verification report](docs/integration/live-verification.md) records the installed tool versions, read-only repeat commands and verified snapshot counts.
+
 ~~~powershell
 git status -sb
 if (!(Test-Path .venv\Scripts\python.exe)) { python -m venv .venv }

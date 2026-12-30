@@ -15,5 +15,5 @@ $stamp = Get-Date -Format yyyyMMdd-HHmmss
 ~~~
 
 3. Use [query verification](docs/oracle/query-verification.md) for the 48 interpretations. Retain the private result logs and the plan comparison. On the disposable copy, capture the last-slot outcome and compare Q31, Q32 and Q44 after confirmation.
-4. Coordinate a stable snapshot window with Zarak. Provide the reviewed schema, dictionary, expected counts and IDs. Configure the Oracle side privately on the integration machine. Zarak leads the two sync runs and versioned comparisons using the [contract](docs/integration/contract.md).
+4. The [live integration report](docs/integration/live-verification.md) records the successful joint run and Oracle baseline comparisons on Ashar's PC. Coordinate a new stable snapshot window with Zarak when an approved source change requires another version. Follow the [contract](docs/integration/contract.md).
 5. Capture the registration artifact for the [normalization workbook](docs/normalization/normalization.md). Verify a private backup and restore with Zarak.

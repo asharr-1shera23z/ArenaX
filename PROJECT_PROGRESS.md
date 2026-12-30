@@ -65,8 +65,11 @@ See [MongoDB setup](database/mongodb/MONGODB_SETUP.md) for reproduction and evid
 - The FreeSQL owner lacks CREATE ROLE, CREATE USER and GRANT ANY ROLE. Reader authorization verification requires a DBA-enabled disposable environment. The committed concurrent capacity test requires its own disposable seeded schema. Both harnesses and repeat commands are in [Oracle finalization](docs/oracle/ORACLE_FINALIZATION.md).
 - Prepared the [backend API contract and endpoint plan](docs/integration/backend-api-contract.md) for review after integration parity.
 
+## Live database integration on Ashar's PC
+
+Verified both stores using the merged implementation at `bc2042b`. The five MongoDB collections, 13 indexes, 162 fixtures, CRUD, validators and Q49–Q60 passed. The joint run inserted 56 tournament and 229 registration snapshots, reused every document on retry and matched all three retrievals on both engines in each phase. Both read-only Oracle comparisons exactly matched the private 4,194-row baseline across all 35 tables. The databases are ready for application development. See the [live verification report](docs/integration/live-verification.md) for counts, commands and private evidence locations.
+
 ## Pending
 
 - Ashar collects two-reader role evidence in a DBA-enabled environment and runs the Oracle restore and committed event 56 last-slot race on a disposable copy. Capture the true before/after index plans during that restore and retain the original pre-index evidence if available. Optional materialized views require privileges.
-- Zarak runs the MongoDB suite in the designated environment and leads the joint versioned sync on Ashar's machine using the existing private FreeSQL connection. Verify 56 tournament and 229 registration snapshots, zero retry inserts, exact document equality and three matching live result sets.
 - Both collect the two source artifacts, confirm instructor guidance, review the contract and test backup/restore. Application work follows database acceptance. See [compliance](docs/requirements/compliance.md) and [traceability](docs/requirements/traceability.md) for remaining requirements.
