@@ -265,6 +265,19 @@ def bracket(event: int, cur: DB):
     }
 
 
+@router.get("/tournaments/{event}/prizes")
+def public_prizes(event: int, cur: DB):
+    public_event(cur, event)
+    return {
+        "items": rows(
+            cur,
+            """select placement,amount*100 amount_paisa
+            from prize_allocations where tournament_id=:e order by placement""",
+            e=event,
+        )
+    }
+
+
 @router.get("/tournaments/{event}/leaderboard")
 def standings(event: int, cur: DB):
     public_event(cur, event)
