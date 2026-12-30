@@ -4,6 +4,7 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Request
 from pydantic import AwareDatetime, Field
 
+from . import league
 from .auth import Input, User, role
 from .competition import Reason, assigned_reviewer, match, official
 from .db import DB, next_id, one, require, rows
@@ -19,9 +20,17 @@ class Schedule(Input):
 
 @router.put("/matches/{mid}/schedule")
 def schedule(mid: int, data: Schedule, user: User, cur: DB):
+    uid = role(user, "ORGANISER")
+    event = league.event_for_match(cur, mid)
+    if event is not None:
+        target = league.tournament(cur, event, uid)
+        league.lock_calendar(cur, target)
     m = match(cur, mid)
-    require(m["organiser_id"] == role(user, "ORGANISER"))
+    require(m["organiser_id"] == uid)
     require(m["status"] == "SCHEDULED", "Match locked", 409)
+    if event is not None:
+        league.lock_referees(cur, mid)
+        league.check_schedule(cur, target, mid, data.scheduled_at)
     cur.execute(
         """update matches set scheduled_at=:s,best_of=:b where match_id=:m and not exists
         (select 1 from match_participants where match_id=:m and checked_in_at is not null)""",

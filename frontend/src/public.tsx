@@ -120,7 +120,7 @@ export function Bracket({data}: {data: BracketData}) {
     return [m.match_id,{x: rounds.indexOf(m.round_no)*265+12,y:54+group.findIndex(other => other.match_id === m.match_id)*(height/group.length)}]
   }))
   return <section className="panel bracket-panel">
-    <div className="panel-head"><h2>Competition bracket</h2><div className="actions">
+    <div className="panel-head"><h2>{data.stages.find(s => s.stage_id === selected)?.format === 'LEAGUE' ? 'League rounds' : 'Competition bracket'}</h2><div className="actions">
       <select aria-label="Stage" value={selected} onChange={e => setStage(Number(e.target.value))}>{data.stages.map(s => <option key={s.stage_id} value={s.stage_id}>{s.name}</option>)}</select>
       <button className="icon-button" aria-label="Zoom out" onClick={() => setZoom(z => Math.max(.6,z-.1))}>−</button>
       <button className="icon-button" aria-label="Zoom in" onClick={() => setZoom(z => Math.min(1.5,z+.1))}>+</button></div></div>
@@ -156,7 +156,7 @@ export function TournamentDetail() {
   const path = `/tournaments/${id}`
   const event = useApi<Tournament & {confirmed_count?:number}>(path)
   const bracket = useApi<BracketData>(path+'/bracket',undefined,!!event.data)
-  const standing = useApi<{items:Row[]}>(path+'/leaderboard',undefined,!!event.data && tab === 'Standings')
+  const standing = useApi<{items:Row[];complete?:boolean;official?:boolean}>(path+'/leaderboard',undefined,!!event.data && tab === 'Standings')
   const prizes = useApi<{items:Row[]}>(path+'/prizes',undefined,!!event.data && tab === 'Prizes')
   const mine = useApi<{items:{competitor_id:number;team_id:number|null}[]}>('/me/competitors',session?.token,!!session?.user.roles.includes('PLAYER'))
   const entries = useApi<{items:Row[]}>(path+'/registrations',session?.token,!!session && !!event.data)
@@ -190,17 +190,23 @@ export function TournamentDetail() {
       {error != null && <ErrorState error={error}/>}<p role="status">{message}</p></section>}
     {!!entries.data?.items.length && <section className="panel panel-pad"><h2>Your accessible entries</h2><Table rows={entries.data.items} action={row=>t.status==='OPEN'&&session?.user.roles.includes('PLAYER')&&['PENDING','CONFIRMED'].includes(String(row.status)) ?
       <Action className="btn danger" spec={{title:'Withdraw entry',path:path+`/registrations/${row.registration_id}/withdraw`,note:'Withdraw the selected entry. Refunds are handled separately by the organiser.'}}/>:null}/></section>}
-    <div className="tabs" aria-label="Event views">{['Bracket','Schedule','Standings','Prizes','Rules'].map(name => <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>{name}</button>)}</div>
+    <div className="tabs" aria-label="Event views">{['Bracket','Schedule','Standings','Prizes','Rules'].map(name => <button key={name} aria-pressed={tab === name} onClick={() => setTab(name)}>{name === 'Bracket' && t.format === 'LEAGUE' ? 'Rounds' : name}</button>)}</div>
     {tab === 'Bracket' && (bracket.isLoading ? <Loading/> : bracket.data ? <Bracket data={bracket.data}/> : <ErrorState error={bracket.error}/>)}
     {tab === 'Schedule' && (bracket.isLoading ? <Loading/> : bracket.data?.matches.length ? <div className="recent-list">{bracket.data.matches.map(m =>
       <Link key={m.match_id} to={`/matches/${m.match_id}`}><span>Match {m.match_id} · Round {m.round_no}</span><Badge status={m.status}/><span>{date(m.scheduled_at)}</span><ArrowRight size={17}/></Link>)}</div> : <Empty title="No scheduled matches"/>)}
-    {tab === 'Standings' && (standing.isLoading ? <Loading/> : standing.error ? <ErrorState error={standing.error}/> : <Table rows={standing.data?.items || []}/>)}
+    {tab === 'Standings' && (standing.isLoading ? <Loading/> : standing.error ? <ErrorState error={standing.error}/> :
+      <section className="panel panel-pad">
+        {standing.data?.complete != null && <><h2>{standing.data.official ? 'Official league standings' : 'Provisional league standings'}</h2>
+          <p>Three points per series win. Ties use game difference, games won, then lowest registration ID.</p></>}
+        <Table rows={standing.data?.items || []} headers={standing.data?.complete != null ?
+          ['rank','registration_id','played','wins','losses','points','games_for','games_against','game_difference','placement'] : undefined}/>
+      </section>)}
     {tab === 'Prizes' && (prizes.isLoading ? <Loading/> : prizes.error ? <ErrorState error={prizes.error}/> :
       <Table rows={(prizes.data?.items || []).map(r => ({placement:r.placement,prize:money(Number(r.amount_paisa))}))}/>)}
     {tab === 'Rules' && <section className="panel panel-pad"><h2>Entry and competition rules</h2>
       <ul className="rules-list"><li>{t.entry_type==='SOLO' ? 'One competitor per solo entry.' : `Exactly ${t.roster_size} eligible players per team entry.`}</li>
         <li>Registration closes {new Date(t.deadline).toLocaleString()}. The organiser confirms eligible entries up to capacity.</li>
-        <li>{t.format==='SINGLE_ELIM' ? 'Matches use single elimination. Official winners advance to the next linked match.' : 'Published stages, schedules and official results describe the league competition.'}</li>
+        <li>{t.format==='SINGLE_ELIM' ? 'Matches use single elimination. Official winners advance to the next linked match.' : 'Each entrant plays each other entrant once. Only finalized series count toward standings.'}</li>
         <li>Official results require independent verification and clearance of the dispute window.</li></ul></section>}
   </main>
 }

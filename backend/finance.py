@@ -4,6 +4,7 @@ from typing import Annotated
 from fastapi import APIRouter, Request
 from pydantic import Field
 
+from . import league
 from .auth import Input, User, role
 from .competition import Receipt, Ref, own
 from .db import DB, audit, next_id, one, require, rows
@@ -133,13 +134,29 @@ def allocate(event: int, data: Allocation, user: User, cur: DB):
 
 @router.post("/tournaments/{event}/payouts", status_code=201)
 def payout(event: int, data: Payout, user: User, cur: DB):
+    uid = role(user, "ORGANISER")
+    target = league.tournament(cur, event, uid)
+    if target["format"] == "LEAGUE":
+        prior = cur.execute(
+            """select registration_id,reference from prize_payouts
+               where tournament_id=:event and placement=:placement""",
+            event=event,
+            placement=data.placement,
+        ).fetchone()
+        if prior:
+            require(
+                prior == (data.registration_id, data.reference),
+                "This placement already has a payout",
+                409,
+            )
+            return {"status": "RECORDED"}
     cur.callproc(
         "arena.record_payout",
         [
             event,
             data.placement,
             data.registration_id,
-            role(user, "ORGANISER"),
+            uid,
             data.reference,
         ],
     )

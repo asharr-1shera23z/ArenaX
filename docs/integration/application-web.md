@@ -1,5 +1,7 @@
 # ArenaX web architecture and frontend routes
 
+For the page-by-page walkthrough and role entry points, see [Explore ArenaX](website-navigation.md).
+
 Vite serves React and TypeScript. React Router separates public and signed-in screens and loads the application desks on demand. TanStack Query attaches AbortSignal to reads, caches by public/private scope, and refreshes affected screens after a successful action. TanStack Table handles table sorting. Recharts renders real aggregations with semantic chart colors. Motion handles page and reveal transitions. Native dialogs provide keyboard focus handling. Theme selection is applied before React starts and persisted locally.
 
 The `/api/v1` proxy serves the existing FastAPI application. Bearer tokens live in memory, are cleared after a 401 or sign-out, and are never embedded in URLs. Backend role and ownership checks enforce permissions. Oracle remains authoritative for official state and ledger records. MongoDB serves telemetry, evidence metadata and versioned projections. Financial values received in paisa are formatted as PKR for presentation.
@@ -22,7 +24,7 @@ The `/api/v1` proxy serves the existing FastAPI application. Bearer tokens live 
 
 ## Application boundaries
 
-- Automatic bracket generation and settlement use the existing single-elimination workflow. Existing league tournaments can be discovered and inspected. Automated round-robin and league settlement require separate Oracle design work.
+- Event Studio generates single-elimination brackets or round-robin league fixtures. League rounds and provisional or official standings are available on the public event screen. League prize payouts follow the existing finance workflow. See the [league rules and verification](technical-finalization.md).
 - The integrity desk accepts metadata for a file already held privately. Binary transfer requires an authorized storage service.
 - Public information excludes private ledgers, addresses and underlying evidence files. The product records payments and payouts. External payment processing is outside the project scope.
 - Keep the disposable Oracle restoration, committed last-slot race, two-reader roles, true pre/post-index DDL evidence, second-computer recovery and original normalization source artifacts pending.
