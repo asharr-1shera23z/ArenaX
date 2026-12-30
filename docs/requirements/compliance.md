@@ -19,9 +19,9 @@ Source of assessment is DB_Semester_Project_Description.pdf, pages 1–9. Status
 | G3 ≥2, G4 ≥3 | Q31–38 including HAVING, Q13–22 outer, self and multi-table | Capture each question, SQL, parameters, result and significance |
 | G5 ≥3, G6 ≥1 | Q23–30, Q39–42 | Include nonempty required set and empty test |
 | G7 ≥1, G8 ≥2 | 07 subquery UPDATE and Q43–48 | Show before, affected rows and after rollback |
-| §4.7 ≥5 collections, ≥2 schemas, embedding | Five validators executed successfully on isolated MongoDB. integration/contract.md | Repeat in designated environment |
-| §4.7 ≥2 writes, ≥3 finds, ≥4 aggregates, index explain | 03_tests and Q49–60 executed successfully on isolated instance | Save team evidence and interpretation |
-| §4.7 real migration and ≥3 SQL equivalents | Retry, mismatch and comparisons tested with translated fixture only | Run sync and verify from live Oracle, capture version, parity and performance discussion |
+| §4.7 ≥5 collections, ≥2 schemas, embedding | Five validators and 13 indexes verified on Zarak's local MongoDB 9.0.9. See integration/contract.md | Repeat on Ashar's integration machine |
+| §4.7 ≥2 writes, ≥3 finds, ≥4 aggregates, index explain | CRUD, six finds, six aggregates and two scan plans executed locally. Outputs and timings saved privately | Include selected evidence in report |
+| §4.7 real migration and ≥3 SQL equivalents | Joint command rehearsed on translated fixtures with retry, source change and drift checks | Run joint with Ashar's live connection, capture parity and performance discussion |
 | §4.8 live GUI roles, four CRUD, master-detail, two filters, three reports, error handling | Planned in traceability, pending implementation | Build after database acceptance |
 | §5 entity and relationship rationale, subtypes, normalization, indexes, documents, competing users, security | Generated mapping, decisions, normalization and integration notes | Incorporate with measured evidence and two-page justification |
 | §§6.1–6.2 report, scripts, data, complete source | Pending final submission | One Word/PDF with chapters 1–11, references and appendices. Include redacted Mongo exports and runnable source in GroupName_DB_Project.zip |

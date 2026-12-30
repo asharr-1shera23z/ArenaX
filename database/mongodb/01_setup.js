@@ -15,7 +15,9 @@ for (const [name,schema] of Object.entries(schemas)) {
  const validator={$jsonSchema:schema};
  const existing=db.getCollectionInfos({name})[0];
  if(!existing) db.createCollection(name,{validator});
- else if(JSON.stringify(existing.options.validator)!==JSON.stringify(validator))
+ else if(JSON.stringify(existing.options.validator)!==JSON.stringify(validator)
+         || (existing.options.validationAction ?? "error") !== "error"
+         || (existing.options.validationLevel ?? "strict") !== "strict")
    throw Error("Review existing validator before migration: "+name);
 }
 db.match_telemetry.createIndex({match_id:1,game_no:1,result_revision:1},{unique:true});
@@ -26,3 +28,8 @@ db.player_activity.createIndex({player_id:1,occurred_at:-1});
 db.tournament_snapshots.createIndex({version:1,tournament_id:1},{unique:true});
 db.registration_snapshots.createIndex({version:1,registration_id:1},{unique:true});
 db.registration_snapshots.createIndex({version:1,tournament_id:1,status:1});
+for (const name of Object.keys(schemas)) {
+ const collection=db.getCollection(name);
+ const options=db.getCollectionInfos({name})[0].options;
+ print(EJSON.stringify({name,options,indexes:collection.getIndexes()}));
+}

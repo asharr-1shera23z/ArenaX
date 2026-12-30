@@ -41,9 +41,22 @@ Ashar completed the placement migration, atomic seed and installation of the ARE
 - Earlier isolated MongoDB Community 8.0.12 checks covered five validators, repeated seeds, draft CRUD, invalid writes, index explain and Q49–Q60. Snapshot retry and drift checks used translated fixture input.
 - Keep live evidence under ignored `evidence/`. See [Oracle setup](database/oracle/ORACLE_SETUP.md) for repeat commands and [the integration contract](docs/integration/contract.md) for comparison semantics.
 
-## Pending
+## Zarak's local MongoDB verification
 
-### Oracle finalization
+Branch `feature/zarak-mongodb` started from PR #2 (68fadb3). On Zarak's machine MongoDB Community 9.0.9 served `arenax_dev` on localhost using D:\MongoDB\data. Compass 1.55.0 launched from D: and the server recorded Compass connections. PyMongo 4.20.3 ping succeeded.
+
+| Check | Executed locally |
+| --- | --- |
+| Setup | mongosh 2.14.4 created five validated collections and 13 indexes including five default indexes. Telemetry, dispute evidence and activity each contain 54 synthetic documents. Both snapshot collections are empty. Repeat seed matched 54 rows per populated collection and inserted zero. |
+| Integrity | Draft CRUD passed. All five collections rejected missing required fields. Invalid player update returned 121 and duplicate ID returned 11000. |
+| Retrieval | Q49–Q54 returned 1, 6, 10, 1, 3 and 10 rows. Q55–Q60 returned 90, 90, 90, 3, 18 and 54 groups. Independent recomputation matched all six aggregates. Raw rows, parameters and client timings are private. |
+| Explain | For player 1, forced index and natural scans each returned six documents. The index examined six keys and six documents. The collection scan examined 54 documents. |
+| Recovery | Database Tools 100.20.1 restored 162 documents with zero failures to a new local database. All five collections matched on documents, indexes and options. This backup predates live synchronization. |
+| Migration rehearsal | A separate local MongoDB instance and SQLite-translated fixture passed the joint runner, including version pinning, retry, three comparisons and deliberate drift detection. Live comparisons are pending. |
+
+See [MongoDB setup](database/mongodb/MONGODB_SETUP.md) for reproduction and evidence locations.
+
+## Oracle finalization evidence
 
 - Rechecked all 35 live seed tables against the PR #2 hashes. All 4,194 rows matched, with 6.375 MiB allocated of 10 MiB.
 - Captured a live plan comparison for the same COUNT query. Excluding AX_CAPACITY gave a constraint index plus table access at estimated cost 3. With AX_CAPACITY, Oracle chose its covering range scan at estimated cost 1. A true before-DDL comparison is included in the disposable restore workflow.
@@ -52,6 +65,8 @@ Ashar completed the placement migration, atomic seed and installation of the ARE
 - The FreeSQL owner lacks CREATE ROLE, CREATE USER and GRANT ANY ROLE. Reader authorization verification requires a DBA-enabled disposable environment. The committed concurrent capacity test requires its own disposable seeded schema. Both harnesses and repeat commands are in [Oracle finalization](docs/oracle/ORACLE_FINALIZATION.md).
 - Prepared the [backend API contract and endpoint plan](docs/integration/backend-api-contract.md) for review after integration parity.
 
-- Ashar arranges the two-role evidence and runs the committed event 56 race and Oracle restoration on a disposable copy. Optional materialized views require privileges.
-- Zarak runs the MongoDB suite in the designated environment and leads versioned sync, repeat sync and three real Oracle-to-MongoDB comparisons with Ashar.
+## Pending
+
+- Ashar collects two-reader role evidence in a DBA-enabled environment and runs the Oracle restore and committed event 56 last-slot race on a disposable copy. Capture the true before/after index plans during that restore and retain the original pre-index evidence if available. Optional materialized views require privileges.
+- Zarak runs the MongoDB suite in the designated environment and leads the joint versioned sync on Ashar's machine using the existing private FreeSQL connection. Verify 56 tournament and 229 registration snapshots, zero retry inserts, exact document equality and three matching live result sets.
 - Both collect the two source artifacts, confirm instructor guidance, review the contract and test backup/restore. Application work follows database acceptance. See [compliance](docs/requirements/compliance.md) and [traceability](docs/requirements/traceability.md) for remaining requirements.

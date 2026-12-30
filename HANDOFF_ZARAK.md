@@ -1,8 +1,17 @@
 # Zarak · MongoDB and verification owner
 
-Ashar owns the complete Oracle implementation and Q01–Q48. Use Ashar's verified FreeSQL schema as the shared source. Your local setup needs MongoDB only.
+Zarak owns MongoDB, Q49–Q60, migration and cross-store checks. Ashar owns the entire Oracle installation, schema and Q01–Q48.
 
-1. Follow the [MongoDB guide](database/mongodb/MONGODB_SETUP.md) to create the five collections, load the document fixtures, run CRUD and validation checks, and execute Q49–Q60 including aggregations. Record filters, results, timing, interpretations and index explain evidence privately.
-2. Review [the Oracle schema](database/oracle/01_schema.sql), [data dictionary](docs/design/data_dictionary.md) and [integration contract](docs/integration/contract.md). Unplaced registrations share a tournament. The virtual occupied_match_id is internal to Oracle. Match slots retain the public match_id, slot_no and registration_id. Winner references are scoped to an occupied slot.
-3. Lead migration and cross-database verification on the integration machine with Ashar. Ashar configures Oracle privately. Configure the selected MongoDB database there and agree on a stable source window. Run sync twice, retain the returned version and verify it. Expect 56 tournament and 229 registration snapshots on the verified baseline. Compare confirmed IDs, counts and gross paisa. Record exact document equality, all three MATCH results, and zero extra inserts on the second sync.
-4. Capture the match report artifact for the [normalization workbook](docs/normalization/normalization.md). Verify restore on a second machine and repeat comparisons after any approved source change.
+## Completed locally
+
+- MongoDB Community 9.0.9 runs automatically on localhost using D:\MongoDB\data. The D: Compass app connected. mongosh 2.14.4 and Database Tools 100.20.1 run by full path.
+- Python ping, collection setup, all validators, indexes, fixture retry, draft CRUD, duplicate rejection and Q49–Q60 passed. The six aggregate results matched independent recomputation.
+- The private backup restored into a fresh local database. Documents, index definitions and collection options matched. The two versioned snapshot collections await the shared source.
+- A fixture-only test on a separate MongoDB port covered the joint runner, version changes, retry, three comparisons and drift. Live FreeSQL verification requires Ashar's machine.
+
+## Next joint session
+
+1. Follow [the English setup and evidence guide](database/mongodb/MONGODB_SETUP.md). Use the same reviewed commit on Ashar's machine. Configure the local MongoDB database there and let Ashar retain his existing private Oracle connection.
+2. Pause writes and run `.venv\Scripts\python database/migration/migrate.py joint`. Review the [contract](docs/integration/contract.md) and require three successful phases, a stable version, zero retry inserts and all three matches. Save the evidence privately.
+3. Record both engine versions, the snapshot version, filters, timing and actual comparison outcomes. Repeat the restore drill on a second machine. Capture the match report artifact for the [normalization workbook](docs/normalization/normalization.md).
+4. Update [progress](PROJECT_PROGRESS.md) only after the live checks. Git synchronizes the scripts. Each computer has its own database files.
