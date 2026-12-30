@@ -1,8 +1,19 @@
 # ArenaX · CSC270
 
-Esports Tournament & League Management System — database foundation 1.0
+Esports Tournament & League Management System with a verified Oracle and MongoDB foundation and a FastAPI backend.
 
 [Database setup](DATABASE_SETUP.md) · [Ashar](HANDOFF_ASHAR.md) · [Zarak](HANDOFF_ZARAK.md) · [Verification status](PROJECT_PROGRESS.md) · [PR notes](PULL_REQUEST.md)
+
+## Run the backend on Windows
+
+From the repository root with the existing private database environment:
+
+~~~powershell
+.venv\Scripts\python.exe -m pip install -r backend/requirements.txt
+.\backend\start.ps1
+~~~
+
+Open [Swagger](http://127.0.0.1:8000/docs) or [health](http://127.0.0.1:8000/api/v1/health). Use Ctrl+C to stop the foreground process and rerun the script to restart. See the [backend runbook](backend/README.md), [API contract](docs/integration/backend-api-contract.md) and [frontend handoff](docs/integration/frontend-handoff.md).
 
 Download or clone the branch and open [the design index](docs/design/index.html) locally. Each diagram includes offline controls. Start with the approved lifecycle and open the combined sheet for the implementation details.
 

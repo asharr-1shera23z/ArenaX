@@ -49,6 +49,16 @@ Each row gives the responsible actor and future screen, database boundary and an
 - ax_discovery filters status/deadline, ax_capacity counts confirmed entries, ax_rounds groups stage progress, ax_cases checks unresolved reviews and ax_ledger locates a receipt. Indexes accelerate selective reads at storage and write cost. Capture plans before and after on identical rows. Small tables may scan both times.
 - Target common local reports under two seconds. Measure at least three warm executions with identical filters and report median, dataset and client separately. Test persistence on restart, rollback on failure, restore from a second copy, explicit sync failure and no private evidence in logs.
 
-## Future GUI contract only
+## Backend and GUI traceability
+
+The [backend implementation report](../integration/backend-api-contract.md) records live HTTP tests and the [frontend handoff](../integration/frontend-handoff.md) maps the remaining GUI work.
+
+| Rubric requirement | Current application evidence | Remaining GUI evidence |
+| --- | --- | --- |
+| At least four CRUD entities | Oracle-backed route tests for game titles, venues, teams and tournaments. Protected FK deletion exercised. | Render the four management screens and demonstrate against real data. |
+| Master-detail and atomic transaction | Event registration list and ARENA confirmation. Tested safe retry, bad fees, refunds and rollback. | Show a tournament, its entries and a selected receipt workflow. |
+| Role controls and error handling | Oracle-backed authentication, ownership and negative HTTP tests. | Verify public, player, organiser, referee and administrator screens and their denial states. |
+| Filters and reporting | Search and filter endpoints, 60 observed query integrations and chart-ready data. | Demonstrate filtered tables, dashboards, export and separate rollback-only SQL demonstration. |
+| Two stores | Verified snapshot parity and isolated synchronization and drift tests. | Display source and snapshot state in the integration screen. |
 
 Authenticated organiser and referee dashboards use different permissions. Plan full POST, GET, PATCH and DELETE for /api/teams, /api/tournaments, /api/venues and /api/game-titles, restricted to unreferenced drafts or unused master rows on delete. Registration plus frozen lineup and payment is the atomic master-detail screen. Team search uses Q03, event filters Q02. Reports use Q31, Q45 and Mongo Q55. Use keyboard navigation, responsive forms, pagination, empty/error states, clear duplicate and FK messages, and role-specific denial. No SQL text supplied by clients. See the query catalog for all endpoints.

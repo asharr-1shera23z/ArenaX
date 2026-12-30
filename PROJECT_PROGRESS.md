@@ -69,7 +69,14 @@ See [MongoDB setup](database/mongodb/MONGODB_SETUP.md) for reproduction and evid
 
 Verified both stores using the merged implementation at `bc2042b`. The five MongoDB collections, 13 indexes, 162 fixtures, CRUD, validators and Q49–Q60 passed. The joint run inserted 56 tournament and 229 registration snapshots, reused every document on retry and matched all three retrievals on both engines in each phase. Both read-only Oracle comparisons exactly matched the private 4,194-row baseline across all 35 tables. The databases are ready for application development. See the [live verification report](docs/integration/live-verification.md) for counts, commands and private evidence locations.
 
+## Application phase 1 · backend
+
+- Verified the FastAPI server locally against Oracle FreeSQL and local MongoDB. Swagger returned HTTP 200 and both database health probes passed.
+- All 60 existing retrievals passed through the Admin Query Center. Four CRUD families passed, including draft visibility and protection of referenced records.
+- Verified signup, login, logout, role and ownership checks, scoped registration, receipt retry, refund bounds, bracket seeding, check-ins, independent review, dispute and payout through HTTP tests. Verified dashboard, analytics and current snapshot status.
+- A private MongoDB test database verified synchronization, drift detection, telemetry and evidence writes. The five working collections still contained 447 documents. The Oracle baseline matched all 4,194 visible rows across 35 tables after rollback-safe testing. The [backend report](docs/integration/backend-api-contract.md) and [frontend handoff](docs/integration/frontend-handoff.md) list the interfaces and scope limits.
+
 ## Pending
 
 - Ashar collects two-reader role evidence in a DBA-enabled environment and runs the Oracle restore and committed event 56 last-slot race on a disposable copy. Capture the true before/after index plans during that restore and retain the original pre-index evidence if available. Optional materialized views require privileges.
-- Both collect the two source artifacts, confirm instructor guidance, review the contract and test backup/restore. Application work follows database acceptance. See [compliance](docs/requirements/compliance.md) and [traceability](docs/requirements/traceability.md) for remaining requirements.
+- Both collect the original normalization source artifacts, retain instructor guidance and verify recovery on a second machine. Frontend development and GUI acceptance remain pending. See [compliance](docs/requirements/compliance.md) and [traceability](docs/requirements/traceability.md).

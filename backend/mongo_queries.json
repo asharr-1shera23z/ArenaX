@@ -1,0 +1,275 @@
+{
+  "Q49": {
+    "collection": "match_telemetry",
+    "filter": {
+      "match_id": {
+        "$parameter": "match"
+      },
+      "game_no": {
+        "$parameter": "game"
+      }
+    },
+    "sort": {
+      "result_revision": -1
+    }
+  },
+  "Q50": {
+    "collection": "match_telemetry",
+    "filter": {
+      "players.player_id": {
+        "$parameter": "player"
+      }
+    },
+    "projection": {
+      "match_id": 1,
+      "game_no": 1,
+      "title": 1,
+      "players": {
+        "$elemMatch": {
+          "player_id": {
+            "$parameter": "player"
+          }
+        }
+      }
+    },
+    "sort": {
+      "recorded_at": -1
+    },
+    "limit": {
+      "$parameter": "limit"
+    }
+  },
+  "Q51": {
+    "collection": "match_telemetry",
+    "filter": {
+      "title": {
+        "$parameter": "title"
+      },
+      "map": {
+        "$parameter": "map"
+      }
+    },
+    "projection": {
+      "match_id": 1,
+      "map": 1,
+      "recorded_at": 1
+    },
+    "sort": {
+      "recorded_at": -1
+    },
+    "limit": {
+      "$parameter": "limit"
+    }
+  },
+  "Q52": {
+    "collection": "dispute_evidence",
+    "filter": {
+      "dispute_id": {
+        "$parameter": "dispute"
+      }
+    },
+    "projection": {
+      "file_ref": 0
+    },
+    "sort": {
+      "uploaded_at": 1
+    }
+  },
+  "Q53": {
+    "collection": "player_activity",
+    "filter": {
+      "player_id": {
+        "$parameter": "player"
+      },
+      "occurred_at": {
+        "$gte": {
+          "$parameter": "from"
+        },
+        "$lt": {
+          "$parameter": "until"
+        }
+      }
+    },
+    "projection": {
+      "event_type": 1,
+      "occurred_at": 1
+    },
+    "sort": {
+      "occurred_at": -1
+    },
+    "limit": {
+      "$parameter": "limit"
+    }
+  },
+  "Q54": {
+    "collection": "match_telemetry",
+    "filter": {
+      "source": {
+        "$parameter": "source"
+      }
+    },
+    "projection": {
+      "players": 0
+    },
+    "sort": {
+      "recorded_at": -1
+    },
+    "limit": {
+      "$parameter": "limit"
+    }
+  },
+  "Q55": {
+    "collection": "match_telemetry",
+    "pipeline": [
+      {
+        "$match": {
+          "title": "Valorant"
+        }
+      },
+      {
+        "$unwind": "$players"
+      },
+      {
+        "$group": {
+          "_id": "$players.player_id",
+          "kills": {
+            "$sum": "$players.kills"
+          }
+        }
+      },
+      {
+        "$sort": {
+          "kills": -1,
+          "_id": 1
+        }
+      }
+    ]
+  },
+  "Q56": {
+    "collection": "match_telemetry",
+    "pipeline": [
+      {
+        "$match": {
+          "title": "Valorant"
+        }
+      },
+      {
+        "$unwind": "$players"
+      },
+      {
+        "$group": {
+          "_id": "$players.player_id",
+          "k": {
+            "$sum": "$players.kills"
+          },
+          "d": {
+            "$sum": "$players.deaths"
+          }
+        }
+      },
+      {
+        "$project": {
+          "kd": {
+            "$cond": [
+              {
+                "$eq": [
+                  "$d",
+                  0
+                ]
+              },
+              null,
+              {
+                "$divide": [
+                  "$k",
+                  "$d"
+                ]
+              }
+            ]
+          }
+        }
+      }
+    ]
+  },
+  "Q57": {
+    "collection": "match_telemetry",
+    "pipeline": [
+      {
+        "$match": {
+          "title": "Valorant"
+        }
+      },
+      {
+        "$unwind": "$players"
+      },
+      {
+        "$group": {
+          "_id": "$players.player_id",
+          "mean": {
+            "$avg": "$players.assists"
+          }
+        }
+      }
+    ]
+  },
+  "Q58": {
+    "collection": "match_telemetry",
+    "pipeline": [
+      {
+        "$group": {
+          "_id": {
+            "title": "$title",
+            "map": "$map"
+          },
+          "games": {
+            "$sum": 1
+          }
+        }
+      },
+      {
+        "$sort": {
+          "games": -1
+        }
+      }
+    ]
+  },
+  "Q59": {
+    "collection": "match_telemetry",
+    "pipeline": [
+      {
+        "$match": {
+          "title": "Tekken 8"
+        }
+      },
+      {
+        "$unwind": "$players"
+      },
+      {
+        "$group": {
+          "_id": {
+            "player": "$players.player_id",
+            "character": "$players.character"
+          },
+          "rounds": {
+            "$sum": "$players.rounds_won"
+          }
+        }
+      }
+    ]
+  },
+  "Q60": {
+    "collection": "dispute_evidence",
+    "pipeline": [
+      {
+        "$group": {
+          "_id": {
+            "dispute": "$dispute_id",
+            "kind": "$evidence_type"
+          },
+          "files": {
+            "$sum": 1
+          }
+        }
+      }
+    ]
+  }
+}
